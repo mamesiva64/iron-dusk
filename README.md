@@ -6,7 +6,7 @@ PC・スマホ対応の3D戦車ゲームです。ウェーブ1は夕暮れ、2�
 
 | タイトル · Title | プレイ画面 · Gameplay |
 | --- | --- |
-| ![夕焼けの市街地と戦車、ヘリを描いたタイトル画面](docs/images/title.jpg) | ![月明かりと街灯が照らすウェーブ3の市街地](docs/images/gameplay.jpg) |
+| ![夕焼けの市街地と戦車、ヘリを描いたタイトル画面](https://raw.githubusercontent.com/mamesiva64/iron-dusk/7019e3a67564f10ea723bf5ad6deb6f165f7e796/docs/images/title.jpg) | ![月明かりと街灯が照らすウェーブ3の市街地](https://raw.githubusercontent.com/mamesiva64/iron-dusk/7019e3a67564f10ea723bf5ad6deb6f165f7e796/docs/images/gameplay.jpg) |
 
 Fight through dusk in Wave 1 and twilight in Wave 2. From Wave 3 onward, the city is lit by moonlight, streetlights and windows. Buildings break apart in sections, and individual wheels follow the rubble under each track. Play in a WebGL 2 browser on desktop or mobile.
 
@@ -22,7 +22,7 @@ iPhoneではSafariの「共有」から「ホーム画面に追加」を選び�
 
 Use the left stick to drive and the right stick to aim and fire. Hold to keep firing or drag outside the sticks to aim without firing. Tap Ⅱ to pause. On iPhone, choose **Share → Add to Home Screen** in Safari and enable **Open as Web App** if shown.
 
-<img src="docs/images/mobile.jpg" alt="Mobile controls with the steering stick on the left and the aiming and firing stick on the right" width="580">
+<img src="https://raw.githubusercontent.com/mamesiva64/iron-dusk/7019e3a67564f10ea723bf5ad6deb6f165f7e796/docs/images/mobile.jpg" alt="Mobile controls with the steering stick on the left and the aiming and firing stick on the right" width="580">
 
 ## PC · Desktop
 
