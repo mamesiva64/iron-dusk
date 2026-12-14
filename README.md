@@ -12,7 +12,21 @@ Fight through dusk in Wave 1 and twilight in Wave 2. From Wave 3 onward, the cit
 
 **原作 / Original**　[@mamesiva64](https://x.com/mamesiva64) · [IRON DUSK](https://mamesiva64.github.io/iron-dusk/) · [GitHub](https://github.com/mamesiva64/iron-dusk)
 
-**制作クレジット / AI development credit**　GPT-6.3-Astra
+## 制作の流れと使用技術 · How it was made
+
+IRON DUSK は、AIと対話しながら少しずつ作ったゲームです。試作をブラウザで動かし、「段差で転輪が一つずつ上がってほしい」「ビルを段階的に壊したい」といった要望を伝え、実装とプレイテストを重ねました。夜の市街戦やスマホの左右スティック操作も、こうしたやり取りから生まれました。
+
+Development took many rounds of conversation with AI. Each browser playtest led to more specific requests, like making individual wheels rise over bumps or letting buildings collapse in stages. Night battles and twin-stick controls on mobile grew out of the same process.
+
+| 用途 · Role | 使用したもの · Tools and techniques |
+| --- | --- |
+| AI開発支援 · Coding and testing | GPT-6.3-Astra |
+| タイトル画・ロゴ・テクスチャ · Title art, logo and textures | 画像生成スキル · Image generation skill |
+| 戦車・ヘリ・建物の3Dモデル · 3D models | JavaScriptでThree.jsの立体を組み合わせて生成 · Built in JavaScript from Three.js geometry |
+| 3D描画 · Rendering | Three.js r187 / WebGL 2 |
+| 窓の奥行き・反射・画面効果 · Window interiors, reflections and post-processing | GLSLシェーダー · GLSL shaders |
+| 効果音 · Sound effects | 効果音ラボ（Sound Effect Lab） / Freesound（YleArkisto） |
+| 公開 · Hosting | GitHub Pages |
 
 ## スマホ · Mobile
 
