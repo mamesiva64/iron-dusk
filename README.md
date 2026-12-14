@@ -2,21 +2,21 @@
 
 **[ブラウザで遊ぶ · Play now](https://mamesiva64.github.io/iron-dusk/)**
 
-夕暮れの街を舞台にした、PC・スマホ対応の3D戦車ゲームです。外壁が崩れた穴から建物の奥が見え、瓦礫を乗り越えると左右の履帯が地形に沿って動きます。次々と現れる敵を相手に、何ウェーブまで生き残れるか挑戦してください。
+PC・スマホ対応の3D戦車ゲームです。ウェーブ1は夕暮れ、2は日没直後、3以降は月夜の市街戦です。外壁が崩れた穴から建物の奥が見え、坂道や瓦礫を乗り越えると左右の履帯が地形に沿って動きます。次々と現れる敵を相手に、何ウェーブまで生き残れるか挑戦してください。
 
 | タイトル · Title | プレイ画面 · Gameplay |
 | --- | --- |
-| ![夕焼けの市街地と戦車、ヘリを描いたタイトル画面](docs/images/title.jpg) | ![敵戦車の爆発と市街地のプレイ画面](docs/images/gameplay.jpg) |
+| ![夕焼けの市街地と戦車、ヘリを描いたタイトル画面](docs/images/title.jpg) | ![月明かりと街灯が照らすウェーブ3の市街地](docs/images/gameplay.jpg) |
 
-Survive endless waves in a fictional city at dusk. Buildings break apart in sections, and individual wheels follow the rubble under each track. Play in a WebGL 2 browser on desktop or mobile.
+Fight through dusk in Wave 1 and twilight in Wave 2. From Wave 3 onward, the city is lit by moonlight, streetlights and windows. Buildings break apart in sections, and individual wheels follow the rubble under each track. Play in a WebGL 2 browser on desktop or mobile.
 
 **制作クレジット / AI development credit**　GPT-6.3-Astra
 
 ## スマホ · Mobile
 
-横画面を推奨します。左スティックで前後進と旋回、右側のドラッグで照準を操作します。発射ボタンを押したまま指を動かすと、照準を動かしながら連射できます。右上の歯車で一時停止し、設定を閉じたらタップで再開します。
+横画面を推奨します。左スティックで前後進と旋回、右側のドラッグで照準を操作します。発射ボタンを押したまま指を動かすと、照準を動かしながら連射できます。右上の「Ⅱ」で一時停止し、「再開」でゲームに戻れます。
 
-Landscape works best. Steer with the left stick and drag on the right to aim. Hold and drag **FIRE** to shoot while aiming. Tap the gear to pause and change settings.
+Landscape works best. Steer with the left stick and drag on the right to aim. Hold and drag **FIRE** to shoot while aiming. Tap Ⅱ to pause and change settings, then tap **Resume**.
 
 <img src="docs/images/mobile.jpg" alt="Mobile controls with the steering stick on the left and the fire button on the right" width="580">
 
@@ -33,9 +33,9 @@ Landscape works best. Steer with the left stick and drag on the right to aim. Ho
 
 ## 設定 · Settings
 
-タイトル画面または一時停止中に歯車を開くと、日本語・英語、画質、画面の揺れを変更できます。揺れは 0% でオフになります。設定はブラウザに保存されます。
+タイトル画面と一時停止画面で直接、日本語・英語、画質、画面の揺れを変更できます。揺れは 0% でオフになります。設定はブラウザに保存されます。シネマティック画質では、光のにじみや光芒、周辺減光、接地部分の陰影が加わります。
 
-The gear menu lets you switch languages, choose graphics quality and adjust camera shake. Set shake to 0% to disable it. Low mode disables dynamic shadows. Cinematic mode adds screen-space shading and post-processing.
+The title and pause screens let you switch languages, choose graphics quality and adjust camera shake. Set shake to 0% to disable it. Low mode disables dynamic shadows. Cinematic mode adds ambient occlusion, bloom, light shafts and a vignette.
 
 ## 利用条件 · Terms of use
 

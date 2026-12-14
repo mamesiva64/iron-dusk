@@ -4,7 +4,7 @@ const handheld=document.documentElement.classList.contains('touch')
 const scene=new T.Scene,cam=new T.PerspectiveCamera(54,1,.12,650),r=new T.WebGLRenderer({antialias:!handheld})
 document.body.prepend(r.domElement)
 const loader=new T.TextureLoader()
-const [atlas,skyMap,facades,plumes,roadMap,soot,finishes,gear]=await Promise.all(['atlas','dusk','walls','smoke','road','soot','finishes','gear'].map(n=>loader.loadAsync(assets[n])))
+const [atlas,skyMap,facades,plumes,roadMap,soot,finishes,gear,rooms,sand]=await Promise.all(['atlas','dusk','walls','smoke','road','soot','finishes','gear','rooms','sand'].map(n=>loader.loadAsync(assets[n])))
 function tile(x,y,u=1,v=1,source=atlas){
  const img=source.image,c=document.createElement('canvas'),size=img.width/2
  c.width=c.height=handheld?384:620
@@ -20,9 +20,9 @@ const quality=()=>$('quality').value
 let target
 const output=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const grade=new T.ShaderMaterial({
- uniforms:{frame:{value:null},depthMap:{value:null},pixel:{value:new T.Vector2()},clock:{value:0}},
+ uniforms:{bloomMap:{value:null},sunUV:{value:new T.Vector3()},frame:{value:null},depthMap:{value:null},pixel:{value:new T.Vector2()},clock:{value:0}},
  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`uniform sampler2D frame,depthMap;
+ fragmentShader:`uniform sampler2D frame,depthMap,bloomMap;uniform vec3 sunUV;
  uniform vec2 pixel; uniform float clock; varying vec2 v;
  float distanceAt(vec2 p){return .12/(1.-texture2D(depthMap,p).x*(1.-.12/650.));}
  void main(){
@@ -33,19 +33,49 @@ const grade=new T.ShaderMaterial({
    vec2 dir=vec2(cos(a),sin(a))*pixel;
    float delta=d-distanceAt(v+dir*(2.+mod(f,6.)*1.65));
    ao+=smoothstep(.025,.24,delta)*(1.-smoothstep(.28,1.7,delta));
-   vec3 c=texture2D(frame,v+dir*(1.+f*f*.15)).rgb;
-   glow+=max(c-.64,vec3(0.));
   }
-  col=col*(1.-ao*.035)+glow*.027;
+  glow=textureLod(bloomMap,v,1.).rgb*.09+textureLod(bloomMap,v,3.).rgb*.12+textureLod(bloomMap,v,5.).rgb*.085;
+  float shafts=0.;
+  for(int i=0;i<14;i++){
+   float f=float(i)/14.;
+   shafts+=textureLod(bloomMap,mix(v,sunUV.xy,f*.82),1.).a*(1.-f);
+  }
+  float edge=smoothstep(.045,.51,dot(v-.5,v-.5));
+  vec2 shift=(v-.5)*pixel*edge*2.3;
+  col.r=texture2D(frame,v+shift).r;
+  col.b=texture2D(frame,v-shift).b;
+  col=col*(1.-ao*.035)+glow+vec3(.026,.016,.008)*shafts*sunUV.z*max(0.,1.-length(v-sunUV.xy)*1.65);
   col=mix(col*vec3(.86,.98,1.09),col*vec3(1.10,1.015,.9),smoothstep(.04,.69,col.r));
   col=col*(1.19+.145*col)/(1.+.36*col);
-  col*=1.-.42*dot(v-.5,v-.5);
+  col*=1.-.46*edge;
   col+=.0042*(fract(sin(dot(v+fract(clock),vec2(71.13,27.37)))*43758.)-.5);
   gl_FragColor=vec4(max(col,vec3(0.)),1.);
   #include <colorspace_fragment>
  }`
 })
 output.add(new T.Mesh(new T.PlaneGeometry(2,2),grade))
+// Reduced-resolution highlights feed several bloom radii. Backlit dust also picks
+// up shafts from bright, unoccluded patches of sky.
+const brightScene=new T.Scene()
+const bright=new T.ShaderMaterial({
+ uniforms:{frame:{value:null},depthMap:{value:null},pixel:{value:new T.Vector2()}},
+ vertexShader:grade.vertexShader,
+ fragmentShader:`uniform sampler2D frame,depthMap;uniform vec2 pixel;varying vec2 v;
+ void main(){
+  vec3 total=vec3(0.);float sky=0.;
+  for(int i=0;i<4;i++){
+   vec2 uv=v+vec2(i%2,i/2)*pixel*2.-pixel;
+   vec3 c=texture2D(frame,uv).rgb;
+   float l=dot(c,vec3(.26,.62,.12));
+   total+=min(vec3(4.),c)*smoothstep(.48,1.12,l);
+   sky+=smoothstep(.9993,.9998,texture2D(depthMap,uv).r)*smoothstep(.48,.85,l);
+  }
+  gl_FragColor=vec4(total*.25,sky*.25);
+ }`
+})
+brightScene.add(new T.Mesh(new T.PlaneGeometry(2,2),bright))
+let highlights
+const sunScreen=new T.Vector3()
 function resizeGame(){
  const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight
  const level=quality(),ultra=level==='ultra'
@@ -54,10 +84,14 @@ function resizeGame(){
  cam.aspect=w/h
  cam.fov=cam.aspect<1?68:54;cam.updateProjectionMatrix()
  r.shadowMap.enabled=level!=='low'
- if(target){target.dispose();target=null}
+ if(target){target.dispose();highlights.dispose();target=null}
  if(!ultra)return
  const rw=r.domElement.width,rh=r.domElement.height
  target=new T.WebGLRenderTarget(rw,rh,{type:r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,depthTexture:new T.DepthTexture(rw,rh)})
+ highlights=new T.WebGLRenderTarget(Math.ceil(rw/3),Math.ceil(rh/3),{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ bright.uniforms.frame.value=target.texture;bright.uniforms.depthMap.value=target.depthTexture
+ bright.uniforms.pixel.value.set(1/rw,1/rh)
+ grade.uniforms.bloomMap.value=highlights.texture
  grade.uniforms.frame.value=target.texture;grade.uniforms.depthMap.value=target.depthTexture
  grade.uniforms.pixel.value.set(1/rw,1/rh)
 }
@@ -65,22 +99,31 @@ function renderWorld(){
  dust.geometry.setDrawRange(0,quality()==='low'?280:target?2800:1150)
  dust.material.uniforms.clock.value=time
  r.setRenderTarget(target||null);r.render(scene,cam)
- if(target){grade.uniforms.clock.value=time;r.setRenderTarget(null);r.render(output,ortho)}
+ if(target){
+  sunScreen.copy(cam.position).add(new V(0,.205,-1).multiplyScalar(300)).project(cam)
+  grade.uniforms.sunUV.value.set(.5+.5*sunScreen.x,.5+.5*sunScreen.y,sunScreen.z<1?1-night.value:0)
+  grade.uniforms.clock.value=time
+  r.setRenderTarget(highlights);r.render(brightScene,ortho)
+  r.setRenderTarget(null);r.render(output,ortho)
+ }
 }
 const motes=new T.BufferGeometry(),coords=new Float32Array(2800*3)
 for(let i=0;i<coords.length;i++)coords[i]=Math.random()*42
 motes.setAttribute('position',new T.BufferAttribute(coords,3))
 const dust=new T.Points(motes,new T.ShaderMaterial({
  uniforms:{clock:{value:0}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
- vertexShader:`uniform float clock; varying float alpha;
+ vertexShader:`uniform float clock; varying float alpha,ember;
  void main(){
  vec3 p=position+vec3(clock*.63,sin(position.x+clock*.6)*.6-clock*.17,clock*.23);
+ ember=step(.89,fract(position.x*21.14));
+ p+=ember*vec3(sin(clock*2.+position.y)*.54,clock*1.34,0.);
  p=mod(p-cameraPosition+21.,42.)-21.;
  float d=length(p);alpha=.44*smoothstep(1.,4.,d)*(1.-smoothstep(12.,21.,d));
  gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+p,1.);
- gl_PointSize=clamp(28./max(1.,d),1.,5.);
+ alpha*=mix(.72,2.+sin(clock*4.+position.z),ember);
+ gl_PointSize=clamp((28.+34.*ember)/max(1.,d),1.,4.+4.*ember);
  }`,
- fragmentShader:`varying float alpha;void main(){gl_FragColor=vec4(1.,.77,.46,alpha*(1.-smoothstep(.04,.5,length(gl_PointCoord-.5))));}`
+ fragmentShader:`varying float alpha,ember;void main(){gl_FragColor=vec4(mix(vec3(1.,.77,.46),vec3(1.8,.32,.034),ember),alpha*(1.-smoothstep(.04,.5,length(gl_PointCoord-.5))));}`
 }))
 dust.frustumCulled=false;scene.add(dust)
 // Generate one normal texture per facade atlas. Keep hard trim ridges and
@@ -139,38 +182,60 @@ function detailWall(material,type){
  material.customProgramCacheKey=()=>'relief-'+type
 }
 
-function roomWindows(material){
+const night={value:0}
+rooms.colorSpace=T.SRGBColorSpace
+facades.colorSpace=T.SRGBColorSpace
+function roomWindows(material,office){
  material.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec3 roomRay; varying vec2 pane; varying float roomID;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  Object.assign(shader.uniforms,{night,roomArt:{value:rooms},horizon:{value:skyMap},opposite:{value:facades}})
+  const fields='varying vec3 roomRay,mirrorRay,panelPos;varying vec2 pane;varying float roomID;\n'
+  shader.vertexShader=fields+shader.vertexShader.replace('#include <project_vertex>',`
     #include <project_vertex>
     mat3 axes=mat3(modelMatrix*instanceMatrix);
-    vec3 viewDir=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz-cameraPosition;
-    roomRay=vec3(dot(viewDir,normalize(axes[0])),dot(viewDir,normalize(axes[1])),dot(viewDir,normalize(axes[2])));
-    roomID=fract(sin(float(gl_InstanceID)*3.13)*234.1);
+    panelPos=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+    vec3 eye=panelPos-cameraPosition;
+    roomRay=vec3(dot(eye,normalize(axes[0])),dot(eye,normalize(axes[1])),dot(eye,normalize(axes[2])));
+    mirrorRay=reflect(eye,normalize(axes[2]));
+    roomID=fract(sin(float(gl_InstanceID)*3.13+axes[0].x)*234.1);
     pane=uv;
   `)
-  shader.fragmentShader='varying vec3 roomRay;varying vec2 pane;varying float roomID;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-    if(abs(roomRay.z)>.01&&min(min(pane.x,pane.y),min(1.-pane.x,1.-pane.y))>.066&&abs(pane.x-.5)>.014){
-     vec3 rayDir=vec3(roomRay.xy*vec2(.72,1.)/max(abs(roomRay.z),.01),-1.);
+  shader.fragmentShader=fields+'uniform sampler2D roomArt,horizon,opposite;uniform float night;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 margin=min(pane,1.-pane);
+    bool inPane=${office?'margin.x>.07&&margin.y>.084':'margin.x>.19&&margin.y>.185'};
+    if(inPane&&abs(pane.x-.5)>.012&&abs(roomRay.z)>.01){
+     vec3 rd=vec3(roomRay.xy*vec2(.52,.74)/max(abs(roomRay.z),.01),-1.);
      vec3 cell=vec3(pane,1.);
-     vec3 travel=(step(vec3(0.),rayDir)-cell)/(rayDir+vec3(.000001));
-     vec3 hit=cell+rayDir*min(travel.z,min(travel.x,travel.y));
-     float lamp=step(.62,roomID);
-     vec3 light=mix(vec3(.065,.098,.132),vec3(.79,.43,.18),lamp);
-     float walls=.37+.33*hit.y+.11*step(.001,hit.z);
-     if(hit.y<.01)walls=.21;
-     if(hit.y>.99&&abs(hit.x-.5)<.24&&abs(hit.z-.45)<.11)walls=2.6;
-     if(hit.z<.01&&hit.y<.48&&abs(hit.x-.35)<.24)walls=.08;
-     vec3 room=light*walls;
-     float reflection=.29+.48*pow(1.-abs(normalize(roomRay).z),2.);
-     outgoingLight=mix(room,outgoingLight,reflection);
+     vec3 travel=(step(vec3(0.),rd)-cell)/(rd+vec3(.000001));
+     vec3 hit=cell+rd*min(travel.z,min(travel.x,travel.y));
+     float lamp=step(.68-.29*night,roomID);
+     vec2 offset=vec2(lamp>.5?0.:1.,step(.5,fract(roomID*7.)));
+     vec2 face=clamp(hit.xy,.01,.99);
+     vec3 back=texture2D(roomArt,(offset+face)*.5).rgb;
+     vec3 light=mix(vec3(.075,.094,.14),vec3(1.,.54,.21),lamp);
+     vec3 room=light*(.15+.13*hit.y+.14*hit.z);
+     if(hit.y<.005)room*=.41;
+     if(hit.y>.995&&abs(hit.x-.5)<.24&&abs(hit.z-.45)<.105)room=light*2.35;
+     if(hit.z<.002)room=back*(1.5+lamp*(.7+night))+.036*light;
+     room*=1.+lamp*night*.54;
+     room*=.62+.38*smoothstep(.0,.08,min(min(hit.x,1.-hit.x),min(hit.y,1.-hit.y)));
+     vec3 ray=normalize(mirrorRay);
+     vec2 skyUV=vec2(fract(.5-atan(ray.x,-ray.z)/6.283185),.448+asin(ray.y)/3.141593);
+     vec3 env=texture2D(horizon,skyUV).rgb*mix(vec3(1.),vec3(.065,.105,.23),night);
+     // Intersect a virtual street wall across the road for parallax in the reflection.
+     vec3 q=panelPos+ray*(20./max(.24,max(abs(ray.x),abs(ray.z))));
+     float block=floor((q.x+q.z)/14.);
+     vec2 uv=fract(vec2((q.x+q.z)/12.,q.y/10.));
+     vec3 reflected=texture2D(opposite,vec2(.5,0.)+uv*.49).rgb;
+     float roof=11.+14.*fract(sin(block*42.5)*837.);
+     env=mix(reflected*.55+vec3(.028,.023,.02),env,smoothstep(roof-.2,roof+.2,q.y));
+     float fresnel=pow(1.-abs(normalize(roomRay).z),3.);
+     float strength=mix(.29,.84,fresnel)*(1.-.5*night);
+     outgoingLight=mix(room,env,strength)+outgoingLight*.14;
     }
     #include <opaque_fragment>
   `)
  }
- material.customProgramCacheKey=()=> 'office-interior'
 }
-
 
 const paintMap=tile(0,0),stone=tile(0,1),front=tile(1,1)
 function surface(map,color,bumpScale,metalness=.06){
@@ -181,21 +246,30 @@ scene.fog=new T.FogExp2(0xe3ac82,.009)
 skyMap.colorSpace=T.SRGBColorSpace
 skyMap.wrapS=T.RepeatWrapping
 const sky=new T.Mesh(new T.SphereGeometry(450,80,48),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{pano:{value:skyMap}},
+ side:T.BackSide,depthWrite:false,uniforms:{pano:{value:skyMap},night},
  vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform sampler2D pano;varying vec2 st;void main(){
+ fragmentShader:`uniform sampler2D pano;uniform float night;varying vec2 st;void main(){
   float v=st.y-.052;
   float d=min(st.x,1.-st.x);
   vec3 a=texture2D(pano,vec2(st.x,v)).rgb;
   vec3 b=texture2D(pano,vec2(1.-st.x,v)).rgb;
   vec3 c=mix(a,b,.5*(1.-smoothstep(0.,.065,d)));
   c=mix(c,vec3(.11,.10,.12),smoothstep(.85,1.,st.y));
+  vec2 delta=(st-vec2(.535,.588))*vec2(2.,1.);
+  float moon=length(delta);
+  vec2 grid=st*vec2(1800.,900.);
+  float star=step(.993,fract(sin(dot(floor(grid),vec2(41.57,83.54)))*4532.41));
+  vec3 blue=vec3(.009,.021,.057)+vec3(.032,.065,.103)*dot(c,vec3(.3,.55,.15));
+  blue+=vec3(.65,.79,1.)*(.18*exp(-moon*42.)+1.7*(1.-smoothstep(.008,.009,moon)));
+  blue+=.48*star*smoothstep(.55,.72,st.y)*(1.-smoothstep(.05,.42,length(fract(grid)-.5)));
+  c=mix(c,blue,1.-pow(1.-night,2.));
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
  }`
 }))
 sky.rotation.y=pi/2
-scene.add(sky,new T.HemisphereLight(0xe2efff,0xc1a78c,1.85))
+const skyFill=new T.HemisphereLight(0xe2efff,0xc1a78c,1.85)
+scene.add(sky,skyFill)
 const sun=new T.DirectionalLight(0xffcd91,3.75);sun.position.set(60,46,-65);scene.add(sun)
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;sun.castShadow=true;sun.shadow.mapSize.setScalar(handheld?1024:2048)
 Object.assign(sun.shadow.camera,{left:-56,right:56,top:56,bottom:-56,far:230});sun.shadow.normalBias=.045;scene.add(sun.target)
@@ -234,7 +308,9 @@ haloGradient.addColorStop(0,'#ffeab4e0');haloGradient.addColorStop(.2,'#ffbd6048
 haloCtx.fillStyle=haloGradient;haloCtx.fillRect(0,0,96,96)
 const halo=new T.MeshBasicMaterial({map:new T.CanvasTexture(haloCanvas),transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide})
 const disc=new T.PlaneGeometry()
+const lamps=[]
 function lamp(x,z,s){
+ lamps.push(new V(x+2.12*s,6.46,z))
  part(city,pole,x,.31,z,.39,.62,.39,tapered)
  part(city,pole,x,3.41,z,.121,6.1,.121,tapered)
  part(city,dark,x,.71,z,.14,.22,.14,round)
@@ -278,8 +354,31 @@ function debrisHeight(x,z){
  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)h=Math.max(h,rubble[k+i+j*rubbleSize]-.061*(i*i+j*j))
  return h
 }
+// A smooth crown spans a single city block. The road mesh, wheels and prints
+// all use world-space heights from the same function.
+const rises=[
+ [0,17,1.25],[34,51,1.56],[-34,17,1.7],[0,-51,1.62],
+ [68,-17,1.34],[-68,-51,1.44],[34,-17,1.5]
+]
+function hill(x,z){
+ const cx=Math.round(x/34)*34,cz=Math.floor(z/34)*34+17
+ if(Math.abs(x-cx)>=8||Math.abs(z-cz)>=8.4)return 0
+ for(const [X,Z,h] of rises)if(cx===X&&cz===Z){
+  const lateral=1-T.MathUtils.smoothstep(Math.abs(x-X),3.6,8)
+  return h*lateral*cos((z-Z)*pi/16.8)**2
+ }
+ return 0
+}
+function pavedRise(g,x,z){
+ const geo=new T.PlaneGeometry(17,17,40,64).rotateX(-pi/2)
+ const v=geo.attributes.position
+ for(let n=0;n<v.count;n++)v.setY(n,hill(v.getX(n)+x,v.getZ(n)+z))
+ geo.computeVertexNormals()
+ part(g,asphalt,x,0,z,1,1,1,geo)
+}
 function buildRoads(){
  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+  if(rises.some(([X,Z])=>X===34*i&&Z===34*j-17))continue
   const x=34*i+(j%2?2:-2),z=j*34-13
   for(let k=0;k<3;k++){
    const pad={x:x+k*2.6,z:z-k*1.03,w:1.29,l:1.45,h:[.25,.46,.33][k]}
@@ -334,7 +433,7 @@ function stoneLift(x,z,c,s,radius){
  return h
 }
 function ground(x,z){
- let h=debrisHeight(x,z)
+ let h=Math.max(hill(x,z),debrisHeight(x,z))
  for(const p of slabs){
   const dx=Math.abs(p.x-x)-p.w,dz=Math.abs(p.z-z)-p.l
   if(dx<.48&&dz<.48)h=Math.max(h,p.h*(1-T.MathUtils.smoothstep(Math.max(dx,dz),0,.48)))
@@ -587,7 +686,8 @@ for(let axis=0;axis<2;axis++){
  const road=group(city);road.rotation.y=axis*pi/2
  for(let i=-2;i<=2;i++)for(let j=-3;j<3;j++){
   const x=34*i,z=34*j+17
-  part(road,asphalt,x,-.05,z,17,.1,17)
+  const raised=!axis&&hill(x,z)>0
+  if(raised)pavedRise(road,x,z);else part(road,asphalt,x,-.05,z,17,.1,17)
   for(let side of [-1,1]){
    const edge=x+8.35*side
    part(road,gutter,edge,.006,z,.32,.015,17)
@@ -595,8 +695,8 @@ for(let axis=0;axis<2;axis++){
    const drain=z+side*4.8
    part(road,iron,edge,.019,drain,.45,.022,1.15)
    for(let n=-5;n<=5;n++)part(road,steel,edge,.036,drain+n*.093,.405,.023,.035)
-   for(let n=-2;n<=2;n++)part(road,reflector,x+.17*side,.027,z+n*3.2,.085,.055,.15)
-   if((i+j+axis)%2===0){
+   for(let n=-2;n<=2;n++)part(road,reflector,x+.17*side,.027+(raised?hill(x,z+n*3.2):0),z+n*3.2,.085,.055,.15)
+   if(!raised&&(i+j+axis)%2===0){
     for(let n=-9;n<=9;n++){
      if(n===0)continue
      part(road,lanePaint,x+n*.81,.009,z+7.24*side,.41,.013,2.11)
@@ -604,7 +704,7 @@ for(let axis=0;axis<2;axis++){
     part(road,lanePaint,x+side*4,.01,z+5.53*side,7.25,.012,.25)
    }
   }
-  if((i+2*j+axis)%3===0)cover(road,x-2.82,z+1.65)
+  if(!raised&&(i+2*j+axis)%3===0)cover(road,x-2.82,z+1.65)
  }
  batch(road)
 }
@@ -623,8 +723,15 @@ function leaveTracks(){
   if(!prev){lastContact[i]=p;continue}
   while(p.distanceTo(prev)>.218){
    prev.lerp(p,.218/p.distanceTo(prev))
-   if(ground(prev.x,prev.z)>.02)continue
-   footprint.position.copy(prev);footprint.rotation.set(-pi/2,a,0,'YXZ');footprint.updateMatrix()
+   const {x,z}=prev,h=hill(x,z)
+   if(ground(x,z)>h+.03)continue
+   footprint.position.copy(prev);footprint.position.y+=h
+   footprint.rotation.set(-pi/2,a,0,'YXZ')
+   if(h){
+    const normal=new V(hill(x-.05,z)-hill(x+.05,z),.1,hill(x,z-.05)-hill(x,z+.05)).normalize()
+    footprint.quaternion.premultiply(new T.Quaternion().setFromUnitVectors(new V(0,1,0),normal))
+   }
+   footprint.updateMatrix()
    prints.setMatrixAt(printIndex,footprint.matrix)
    printIndex=(printIndex+1)%760;prints.count=Math.min(760,prints.count+1)
    prints.instanceMatrix.needsUpdate=true
@@ -644,7 +751,8 @@ function architecture(g,h,id){
  const bay=wallTiles[type].clone()
  bay.repeat.set(1/3,type===4?.25:1/3);bay.offset.set((id%3)/3,(id%3)/(type===4?4:3));bay.needsUpdate=true
  const facade=surface(bay,glazed?0xffffff:0xe2d6cb,glazed?.012:.115)
- if(glazed){roomWindows(facade);facade.emissiveMap=bay;facade.emissive.setHex(0x8596ad);facade.roughness=.21}
+ if(type!==3)roomWindows(facade,glazed)
+ if(glazed){facade.emissiveMap=bay;facade.emissive.setHex(0x8596ad);facade.roughness=.21}
  const normal=wallNormals[type].clone()
  normal.repeat.copy(bay.repeat);normal.offset.copy(bay.offset);normal.needsUpdate=true
  facade.bumpMap=null;facade.normalMap=normal;facade.normalScale.setScalar(glazed?.69:1.18)
@@ -909,6 +1017,74 @@ for(let [x,z,air] of [[0,-7],[34,-34],[-34,-57],[4,-40,1],[-22,-68,1]]){
  let e=Object.assign(air?heli():tank(true),{x,z,air,hp:air?1:2,w:air?2.5:2,h:air?3:3,cool:3+rand()*6})
  e.g.position.set(x,air?12:0,z);objects.push(e);enemies.push(e)
 }
+const tailHistory=[]
+function lightTrail(s){
+ const count=48,geo=new T.BufferGeometry(),xyz=new T.BufferAttribute(new Float32Array(count*6),3)
+ const tex=[],idx=[]
+ for(let i=0;i<count;i++){
+  tex.push(i/(count-1),0,i/(count-1),1)
+  const k=i*2
+  if(i)idx.push(k-2,k-1,k,k,k-1,k+1)
+ }
+ geo.setIndex(idx);geo.setAttribute('position',xyz);geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2))
+ const mat=new T.ShaderMaterial({
+  uniforms:{strength:{value:0}},side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 st;uniform float strength;void main(){
+   float b=1.-abs(st.y*2.-1.);
+   gl_FragColor=vec4(1.,.055,.008,strength*b*b*pow(1.-st.x,1.64));
+  }`
+ })
+ const strip=new T.Mesh(geo,mat);strip.frustumCulled=false;scene.add(strip)
+ const flare=new T.Sprite(new T.SpriteMaterial({map:halo.map,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xff2611}))
+ flare.position.set(1.48*s,1.5,3.32);flare.scale.set(1.06,.82,1);player.g.add(flare)
+ const history=[]
+ tailHistory.push(history)
+ return dt=>{
+  const head=player.g.localToWorld(new V(1.48*s,1.5,3.29))
+  if(dt){
+   head.stamp=time
+   history.unshift(head)
+   while(history.length>count||time-history.at(-1).stamp>.26)history.pop()
+  }
+  const back=history.at(-1)||head
+  const distance=head.distanceTo(back)
+  mat.uniforms.strength.value=Math.min(1,distance*.72)*(.53+night.value*.41)
+  strip.visible=distance>.06&&!dying&&!over
+  flare.material.opacity=dying||over?0:.57+night.value*.38
+  if(!strip.visible)return
+  for(let i=0;i<count;i++){
+   const p=history[i]||back
+   const u=p===back?1:Math.min(1,(time-p.stamp)/.26)
+   geo.attributes.uv.setX(2*i,u);geo.attributes.uv.setX(2*i+1,u)
+   xyz.setXYZ(2*i,p.x,p.y-.17,p.z)
+   xyz.setXYZ(2*i+1,p.x,p.y+.17,p.z)
+  }
+  geo.attributes.uv.needsUpdate=true;xyz.needsUpdate=true
+ }
+}
+const rearLights=[lightTrail(-1),lightTrail(1)]
+const pools=Array.from({length:3},()=>{const l=new T.PointLight(0xffbd73,0,16);scene.add(l);return l})
+const beams=new T.SpotLight(0xffe5ac,0,34,.45,.7,1.55)
+player.g.add(beams,beams.target);beams.position.set(0,1.78,-3.66);beams.target.position.set(0,0,-15)
+const warmFog=new T.Color(0xe3ac82),coolFog=new T.Color(0x172840)
+const warmSun=new T.Color(0xffcd91),coolSun=new T.Color(0x86adff)
+const blueSky=new T.Color(0x94b9ff),eveningSky=new T.Color(0xe2efff)
+let lightCell=''
+function lighting(){
+ const n=night.value
+ scene.fog.color.copy(warmFog).lerp(coolFog,n)
+ sun.color.copy(warmSun).lerp(coolSun,n);sun.intensity=3.75-2.3*n
+ skyFill.color.copy(eveningSky).lerp(blueSky,n);skyFill.intensity=1.85-.9*n
+ beams.intensity=n*530
+ const key=Math.round(pos.x/4)+'/'+Math.round(pos.z/4)
+ if(key!==lightCell){
+  lamps.sort((a,b)=>a.distanceToSquared(pos)-b.distanceToSquared(pos))
+  pools.forEach((l,i)=>l.position.copy(lamps[i]))
+  lightCell=key
+ }
+ pools.forEach(l=>l.intensity=6+156*n)
+}
 let yaw=0,pitch=-.093,speed=0,hp=100,cd=0,time=0,active=false,over=false,damage=0,recoil=0,keys={},audio,notice=0,buildings=0
 const pos=player.g.position,dir=a=>new V(-sin(a),0,-cos(a))
 let phaseTime=0,wave=1,kills=0,intermission=0
@@ -930,7 +1106,7 @@ function nextWave(){
   })
   Object.assign(e,{x,z,hp:e.air?1:2,destroyed:false,age:0,end:Infinity,cool:3+rand()*5})
   e.g.position.set(x,e.air?12:0,z);e.g.rotation.set(0,pi,0,'YXZ')
-  e.t.visible=true;e.t.rotation.set(0,0,0)
+  e.g.visible=true;e.t.visible=true;e.t.rotation.set(0,0,0)
   if(!e.air){
    e.t.position.y=1.81;e.bar.rotation.x=0
    suspend(e,0,0,0)
@@ -941,7 +1117,7 @@ function nextWave(){
 }
 function updateWaves(dt){
  if(hp<=0){
-  dying=true;releasePad();keys={};speed=0;kick.set(0,0,0)
+  dying=true;rearLights.forEach(fn=>fn(0));releasePad();keys={};speed=0;kick.set(0,0,0)
   $('ui').hidden=true;document.exitPointerLock?.()
   for(const {m} of [...shots,...projectiles])scene.remove(m)
   shots.length=projectiles.length=0
@@ -1001,28 +1177,30 @@ function muteSound(){
  $('audioState').textContent=muted?tr('M  消音中','M  MUTED'):tr('M  音声 ON','M  SOUND ON')
 }
 function pauseGame(){
- if(dying)return
+ if(!active||dying||over)return
  active=false;keys={};releasePad();document.exitPointerLock?.()
- mix();if(gameReady)draw()
+ mix();window.setPaused(true);$('splash').hidden=false;draw()
 }
 window.pauseGame=pauseGame
 function start(touch=touchMode()){
- if(over||dying||!gameReady||$('settings').open)return
+ if(over||dying||!gameReady||active)return
  if(!audio){
   audio=new AudioContext()
   const compressor=audio.createDynamicsCompressor()
   mixer=audio.createGain();mixer.connect(compressor).connect(audio.destination)
   decoded.then(()=>{play('tracks',null,0,true);play('rotor',null,0,true)})
  }
- if(!$('splash').hidden)phaseTime=1.7
+ if(!$('splash').classList.contains('paused'))phaseTime=1.7
+ window.setPaused(false);document.activeElement?.blur()
  $('ui').hidden=false;$('splash').hidden=true
  audio.resume()
  if(!touch)r.domElement.requestPointerLock?.()?.catch(()=>{})
  active=true
 }
-document.onpointerlockchange=()=>{if(!dying&&!touchMode())active=!!document.pointerLockElement&&!over;keys={}}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchMode())pauseGame();keys={}}
 onkeydown=e=>{
- if($('settings').open||!gameReady||e.target?.closest?.('button,select,input'))return
+ if(!gameReady||e.target?.closest?.('button,select,input'))return
+ if(!$('splash').hidden){if(e.code==='Enter'&&!e.repeat)start();return}
  if(e.code==='KeyM'&&!e.repeat)muteSound()
  if(dying)return
  keys[e.code]=true
@@ -1048,11 +1226,12 @@ function releasePointer(e){
  if(e.pointerId===pad.drag?.id)pad.drag=null
 }
 $('soundKey').onclick=muteSound
-$('resume').onclick=()=>start(true)
-$('splash').onclick=()=>{if(gameReady&&!active)start(true)}
+$('pause').onclick=pauseGame
+$('backHome').onclick=title
+$('launch').onclick=()=>start()
 $('result').onclick=()=>{if(over)title()}
 window.addEventListener('pointerdown',e=>{
- if(!gameReady||dying||$('settings').open||e.target.closest('#gear,dialog,#soundKey,#resume'))return
+ if(!gameReady||dying||!$('splash').hidden||e.target.closest('#pause,#soundKey'))return
  if(e.pointerType==='mouse'){
   if(e.button)return
   if(over){title();return}
@@ -1084,7 +1263,7 @@ window.addEventListener('pointermove',e=>{
  }
 })
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(ev,releasePointer)
-window.addEventListener('contextmenu',e=>{if(touchMode()&&!$('settings').open)e.preventDefault()})
+window.addEventListener('contextmenu',e=>{if(touchMode())e.preventDefault()})
 onblur=pauseGame
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()})
 
@@ -1111,6 +1290,7 @@ function destroyPlayer(dt){
  }
 }
 
+const sandTiles=[0,1,2,3].map(i=>tile(i%2,i>>1,1,1,sand))
 const smokeTiles=[tile(0,0,1,1,soot),tile(1,0,1,1,soot),tile(0,1,1,1,soot),tile(0,0,1,1,plumes)]
 const fireTile=tile(0,1,1,1,plumes),dustTile=tile(1,1,1,1,plumes)
 const sphere=new T.SphereGeometry(1,12,8)
@@ -1119,12 +1299,12 @@ const flashes=Array.from({length:3},()=>{let l=new T.PointLight(0xff8a35,0,17);s
 let flashIndex=0
 function cloud(p,size,type){
  if(fx.length>(handheld?145:480))return
- const flame=type==='fire',dust=type==='dust',life=flame?.27+rand()*.32:dust?1.7+rand():3+rand()*2
- const map=flame?fireTile:dust?dustTile:smokeTiles[Math.floor(rand()*4)]
+ const flame=type==='fire',trail=type==='track',dust=type==='dust'||trail,life=trail?.73+rand()*.82:flame?.27+rand()*.32:dust?1.7+rand():3+rand()*2
+ const map=trail?sandTiles[Math.floor(rand()*4)]:flame?fireTile:dust?dustTile:smokeTiles[Math.floor(rand()*4)]
  if(map===smokeTiles[1])size*=1.42
  const m=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,rotation:(rand()-.5)*(flame?1.5:.8),color:flame?0xffffff:dust?0xe4d1bd:0x998e88}))
  scene.add(m);m.position.copy(p);m.scale.setScalar(size*.62)
- fx.push({m,size,life,total:life,flame,dust,v:new V((rand()-.36)*2,flame?3+rand()*3:dust?1:2.7+rand(),rand()-.5)})
+ fx.push({m,size,life,total:life,flame,dust,v:new V((rand()-.36)*2,flame?3+rand()*3:trail?.34+rand()*.42:dust?1:2.7+rand(),rand()-.5)})
 }
 const sparkMat=new T.MeshBasicMaterial({color:0xffbf54}),sparkPool=instances(scene,cube,sparkMat,560),sparks=[]
 sparkPool.castShadow=false;sparkPool.count=0
@@ -1245,10 +1425,12 @@ function drive(dt,turn){
  kick.multiplyScalar(Math.exp(-8*dt))
  suspend(player,move,turn,dt)
  leaveTracks()
- if(Math.abs(speed)>3&&rand()<dt*12){
-  let p=pos.clone().addScaledVector(dir(player.g.rotation.y),-2.85)
-  p.addScaledVector(dir(player.g.rotation.y+pi/2),rand()<.5?1.56:-1.56)
-  cloud(p,.58,'dust')
+ rearLights.forEach(fn=>fn(dt))
+ const churn=Math.min(1,Math.abs(speed)/10+Math.abs(turn)/Math.max(.001,dt)*.42)
+ if(churn>.14)for(const side of [-1,1])if(rand()<dt*churn*12){
+  const p=player.g.localToWorld(new V(side*1.58,0,speed>=0?2.72:-2.72))
+  p.y=ground(p.x,p.z)+.28
+  cloud(p,.58+churn*.44+rand()*.41,'track')
  }
 }
 function wreck(e){
@@ -1277,6 +1459,7 @@ function animateDamage(dt){
    continue
   }
   e.age+=dt
+  if(e.destroyed&&e.age>e.end+2.1){e.g.visible=false;continue}
   if(!e.destroyed){
    if(e.air){
     e.vy-=6.7*dt;p.y+=e.vy*dt
@@ -1290,11 +1473,11 @@ function animateDamage(dt){
     boom(p.clone().add(new V(rand()*3-1.5,1.85,rand()*4-2)),.68+e.stage*.23,false,'bomb3');e.stage++
    }
   }
-  if(e.age>e.next&&e.age<e.end+22){
+  if(e.age>e.next&&e.age<e.end+1.25){
    e.next=e.age+(e.destroyed?.16:.068)
    let q=p.clone().add(new V(rand()*1.8-.9,e.air?.2:1.94,rand()*1.6-.8))
    cloud(q,e.destroyed?2.6:1.66,'smoke')
-   if(e.age<e.end+10){cloud(q,1.6,'fire');spray(q,5,.66)}
+   if(e.age<e.end+.65){cloud(q,1.6,'fire');spray(q,5,.66)}
   }
  }
 }
@@ -1393,12 +1576,15 @@ function draw(){
  player.bar.rotation.x=clamp(Math.atan2(d.y,Math.hypot(d.x,d.z)-1.32),-.29,1)
  player.bar.position.z=-1.32+recoil*.88
  }
+ const dusk=wave===1?0:wave===2?.62:1
+ night.value=T.MathUtils.lerp(dusk,wave===1?.62:1,intermission>0?T.MathUtils.smoothstep(5-intermission,0,5):0)
+ lighting()
  sun.position.copy(pos).add(new V(60,46,-65));sun.target.position.copy(pos)
  phaseDisplay()
  const phone=touchMode()
- $('gear').hidden=(active&&!phone)||dying||over
+ $('pause').hidden=!active||!phone||dying||over
  $('touchControls').hidden=!phone||!active||dying||over
- $('resume').hidden=!phone||active||dying||over||!$('splash').hidden
+
  if(phone)$('trigger').style.setProperty('--reload',Math.round((1-cd/.92)*100)+'%')
  $('audioState').textContent=muted?tr('M  消音中','M  MUTED'):tr('M  音声 ON','M  SOUND ON')
  $('score').textContent='WAVE '+wave+tr('　撃破 ','   KILLS ')+kills+tr('　｜　戦車 ','  |  TANKS ')+enemies.filter(e=>!e.air&&e.hp).length+tr('　 ヘリ ','  HELIS ')+enemies.filter(e=>e.air&&e.hp).length+tr('　｜　ビル破壊 ','  |  BUILDINGS ')+buildings
@@ -1410,7 +1596,7 @@ function draw(){
  $('load').textContent=cd>0?tr('装填中 ','RELOADING ')+cd.toFixed(1):tr('装填完了','READY')
  $('hit').style.opacity=damage
  if(!over&&notice<=0)$('msg').textContent=''
- $('tip').hidden=active||over
+ $('tip').hidden=true
  mix()
  map.clearRect(0,0,320,320);map.save();map.translate(160,160)
  map.fillStyle='#111e22bc';map.strokeStyle='#efddac';map.lineWidth=2;map.beginPath();map.arc(0,0,154,0,2*pi);map.fill();map.stroke();map.clip()
@@ -1457,16 +1643,22 @@ function title(){
  yaw=speed=cd=time=damage=recoil=notice=buildings=kills=intermission=shake=deathTime=deathStage=phaseTime=0
  pitch=-.093;hp=100;wave=1
  $('msg').textContent='';$('phase').hidden=$('result').hidden=$('ui').hidden=true
- $('splash').hidden=false;$('gear').hidden=false
+ $('splash').hidden=false;$('pause').hidden=true;window.setPaused(false)
+ night.value=0;tailHistory.forEach(h=>h.length=0)
  mix();update(0);draw()
 }
 function phaseDisplay(){
+ const caption=wave>=3?tr('夜の市街戦','NIGHTFALL'):wave===2?tr('日没後の市街戦','BLUE HOUR'):tr('夕暮れの市街戦','URBAN DUSK')
+ const stage=$('stage')
+ if(stage.nextElementSibling.textContent!==caption)stage.nextElementSibling.textContent=caption
+ const number=String(wave).padStart(2,'0')
+ if(stage.textContent!==number)stage.textContent=number
  const show=active&&!dying&&(phaseTime>0||intermission>0)
  $('phase').hidden=!show
  if(!show)return
  const a=intermission>0
  $('phase').firstElementChild.textContent='WAVE '+String(wave).padStart(2,'0')+(a?'  CLEAR':'')
- $('phase').lastElementChild.textContent=a?tr('次の部隊まで ','NEXT WAVE IN ')+Math.ceil(intermission)+tr(' 秒',' s'):tr('夕暮れの市街戦','URBAN DUSK')
+ $('phase').lastElementChild.textContent=a?tr('次の部隊まで ','NEXT WAVE IN ')+Math.ceil(intermission)+tr(' 秒',' s'):caption
 }
 window.refreshGame=()=>{resizeGame();draw()}
 let resizing=0

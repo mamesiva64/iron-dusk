@@ -3,7 +3,7 @@
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. -->
-<style>
+<style>:root{--cover:url('cover.webp')}
 body{margin:0;overflow:hidden;background:#182227;color:#fff9e7;font: bold 14px monospace;user-select:none;cursor:crosshair}
 canvas{display:block}#ui{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 45%,#100e1366);text-shadow:0 2px 5px #191514}
 section{position:absolute;left:3%;top:5%;border-left:4px solid #ffc46c;padding:5px 17px;background:linear-gradient(90deg,#111b20bc,transparent)}
@@ -16,13 +16,13 @@ b{letter-spacing:4px;font:900 italic 26px Arial;letter-spacing:4px}small{color:#
 #score{position:absolute;right:3%;top:5%;background:#121c22ba;padding:12px 18px;border-top:2px solid #ffc46c}
 #aim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px black)}
 #hit{position:absolute;inset:0;box-shadow:inset 0 0 100px #ff3000;opacity:0}
-</style><body><div id="ui" hidden><div id="phase" hidden><strong></strong><div></div></div><div id="audioState">M  音声 ON</div><div id="hit"></div><section><img id="brand" width="158" alt="IRON DUSK"><br><small>01 &nbsp; // &nbsp; <span data-ja="夕暮れの市街戦" data-en="URBAN DUSK">夕暮れの市街戦</span></small></section><div id="score"></div>
+</style><body><div id="ui" hidden><div id="phase" hidden><strong></strong><div></div></div><div id="audioState">M  音声 ON</div><div id="hit"></div><section><img id="brand" width="158" alt="IRON DUSK"><br><small><b id="stage">01</b> &nbsp; // &nbsp; <span data-ja="夕暮れの市街戦" data-en="URBAN DUSK">夕暮れの市街戦</span></small></section><div id="score"></div>
 <section id="stats"><span id="health"></span><div id="hp"></div><span id="speed"></span></section>
 <canvas id="map" width="320" height="320"></canvas>
 <svg viewBox="0 0 88 88" id="aim" width="88" height="88" stroke="ivory" fill="none" stroke-width="2"><circle cx="44" cy="44" r="16" stroke-width="1"/><path d="M2 44h30m24 0h30M44 58v19M44 26V15"/><circle cx="44" cy="44" r="1.6" fill="white"/></svg><div id="load"></div><div id="msg"></div><div id="tip"><span data-ja="クリックで再開　｜　W S 前後進　 A D 旋回　 マウス 照準　 左クリック 発射　 Esc 休止" data-en="CLICK TO RESUME  /  W S Move  ·  A D Turn  ·  Mouse Aim  ·  Click Fire  ·  Esc Pause">クリックで再開　｜　W S 前後進　 A D 旋回　 マウス 照準　 左クリック 発射　 Esc 休止</span></div></div>
 <style>
 #splash,#result{position:fixed;inset:0;z-index:4;cursor:pointer;font-family:Arial,sans-serif}
-#splash{background:linear-gradient(90deg,#0809088c,transparent 72%),url('cover.webp') center center/cover}
+#splash{background:linear-gradient(90deg,#0809088c,transparent 72%),var(--cover) center center/cover}
 #splash main{position:absolute;left:6vw;top:44%;transform:translateY(-50%);width:45vw}
 #logo{width:100%;display:block;filter:drop-shadow(0 5px 10px #0008)}
 #launch{display:inline-block;background:#ffae50;color:#20150c;font-size:clamp(14px,1.18vw,21px);padding:15px 30px;margin:4vh 0 0 1vw;letter-spacing:2px;clip-path:polygon(0 0,100% 0,100% 80%,94% 100%,0 100%)}
@@ -34,7 +34,25 @@ b{letter-spacing:4px;font:900 italic 26px Arial;letter-spacing:4px}small{color:#
 #report{margin:4vh auto;font-size:18px}
 #audioState{position:absolute;right:3%;top:13%;font-size:12px}
 </style>
-<div id="splash"><main><small>　<span data-ja="無限ウェーブ　 /　 市街戦" data-en="ENDLESS WAVES　 /　 URBAN COMBAT">無限ウェーブ　 /　 市街戦</span></small><img id="logo" src="logo.webp" alt="IRON DUSK"><div id="meter"><div id="bar"></div></div><div id="launch">読み込み中 …</div></main>
+<div id="splash">
+<select id="lang" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select>
+<main>
+<small id="eyebrow" data-ja="無限ウェーブ　 /　 市街戦" data-en="ENDLESS WAVES　 /　 URBAN COMBAT"></small>
+<img id="logo" src="logo.webp" alt="IRON DUSK">
+<strong id="pauseTitle" data-ja="一時停止" data-en="PAUSED"></strong>
+<div id="options">
+<div class="row"><span data-ja="画質" data-en="GRAPHICS"></span>
+<div id="quality" role="group" aria-label="Graphics">
+<button value="low" data-ja="軽量" data-en="LOW"></button>
+<button value="standard" data-ja="標準" data-en="STANDARD"></button>
+<button value="ultra" data-ja="シネマティック" data-en="CINEMATIC"></button>
+</div></div>
+<label class="row"><span data-ja="画面の揺れ" data-en="SHAKE"></span><input type="range" min="0" max="100" step="5" id="motion"><output id="amount" for="motion"></output></label>
+</div>
+<div id="meter"><div id="bar"></div></div>
+<button id="launch" disabled>LOADING …</button>
+<button id="backHome" data-ja="タイトルに戻る" data-en="RETURN TO TITLE"></button>
+</main>
 <footer><span class="phone" data-ja="左スティックで移動　右側をなぞって照準　発射は長押し可　横画面推奨" data-en="Left stick to drive · Drag on the right to aim · Hold FIRE to shoot · Landscape recommended"></span><span data-ja="W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止" data-en="W S  Move　　 A D  Turn　　 Mouse  Aim　　 Click  Fire　　 M  Mute　　 Esc  Pause">W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止</span>
 <aside>Sound Effect Lab　 /　 TANKS ON TERRAIN, TRACKS CREAKING　© YleArkisto · Freesound #386661 · CC BY 4.0 · loop & speed edits</aside></footer></div>
 <div id="result" hidden><small><span data-ja="車体大破　 /　 MISSION FAILED" data-en="VEHICLE LOST　 /　 MISSION FAILED">車体大破　 /　 MISSION FAILED</span></small><h1>GAME OVER</h1><div id="report"></div><small><span class="phone" data-ja="タップでタイトルへ" data-en="TAP TO RETURN"></span><span class="desk" data-ja="クリック または R でタイトルへ" data-en="CLICK OR PRESS R TO RETURN">クリック または R でタイトルへ</span></small></div>
@@ -44,32 +62,27 @@ b{letter-spacing:4px;font:900 italic 26px Arial;letter-spacing:4px}small{color:#
 [hidden]{display:none!important}
 #meter{height:4px;background:#ffffff38;width:98%;margin:1rem 1% 0}
 #bar{height:100%;background:#ffad4b;transition:width .16s}
-#gear,#settings{color:#fff5df;background:#121618ed;border:1px solid #ffffff50;z-index:10;cursor:auto}
-#gear{position:fixed;top:4%;right:2%;cursor:pointer;width:46px;height:46px;font:30px Arial;border-radius:50%}
-#gear:hover{color:#ffbe65;border-color:#ffbe65}
+
+
+
 #score{right:calc(3% + 52px)}
-#settings{width:min(380px,78vw);padding:26px 32px;border-top:3px solid #f3ab56;box-shadow:0 15px 70px #0009}
-#settings::backdrop{background:#0808089e}
-#settings h2{margin:0 0 24px;letter-spacing:3px}
-#settings select,#close{display:block;width:100%;font:inherit;padding:11px;margin:7px 0 18px;background:#252b2e;color:ivory;border:1px solid #ffffff38;cursor:pointer}
-#settings p{color:#c6cacf;font:14px/1.6 Arial,sans-serif}
+
+
+
+
+
 #close{background:#ffb050;color:#191817;margin-bottom:0}
 #phase{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);text-align:center;width:100%;padding:1.6vh 0;background:linear-gradient(90deg,transparent,#100e0ab8,transparent);text-shadow:0 2px 14px #120903;animation:fade .3s}
 #phase strong{font:900 italic clamp(34px,5vw,86px)/1.15 Arial,sans-serif;letter-spacing:.08em}
 #phase div{color:#ffc47e;letter-spacing:.2em;margin-top:8px;font-size:clamp(13px,1.3vw,21px)}
 #phase:not([hidden])~#aim,#phase:not([hidden])~#load{visibility:hidden}
 </style>
-<button id="gear" type="button">⚙</button>
-<dialog id="settings"><h2 data-ja="設定" data-en="SETTINGS"></h2>
-<label><span data-ja="言語" data-en="Language"></span><select id="lang"><option value="ja">日本語</option><option value="en">English</option></select></label>
-<label><span data-ja="画質" data-en="Graphics"></span><select id="quality"><option value="low" data-ja="軽量" data-en="Low"></option><option value="standard" data-ja="標準" data-en="Standard"></option><option value="ultra" data-ja="シネマティック（高負荷）" data-en="Cinematic (GPU intensive)"></option></select></label>
-<label><span data-ja="画面の揺れ" data-en="Camera shake"></span><output id="amount" for="motion"></output><input type="range" min="0" max="100" step="5" id="motion"></label>
-<p data-ja="シネマティックではブルーム、周辺減光、フィルム粒子、色調補正、接触陰影を追加します。" data-en="Cinematic adds bloom, vignette, film grain, color grading and contact shadows."></p>
-<button id="close" data-ja="閉じる" data-en="CLOSE"></button></dialog>
+<button id="pause" hidden aria-label="Pause">Ⅱ</button>
+
 <style>html,body{overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body>canvas,#ui,#splash,#result,#touchControls{touch-action:none}
 button{-webkit-tap-highlight-color:transparent}
-#settings{max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto;width:min(455px,94vw)}
+
 #motion{width:100%;display:block;accent-color:#ffb050;height:28px;margin:6px 0 10px}
 #amount{float:right;color:#ffc37c}
 #touchControls,.phone,#resume,#soundKey{display:none}
@@ -84,8 +97,8 @@ button{-webkit-tap-highlight-color:transparent}
 .touch #trigger{right:calc(8vmin + env(safe-area-inset-right));bottom:calc(9vmin + env(safe-area-inset-bottom));background:conic-gradient(#ffb552 var(--reload,100%),#fff3 0);width:calc(var(--size)*.76);height:calc(var(--size)*.76);border:0;padding:4px;color:#ffe2ae}
 #trigger span{display:grid;place-items:center;background:#32221ced;font:900 clamp(12px,3.4vmin,17px) Arial;letter-spacing:.08em;width:100%;height:100%;border-radius:50%}
 #trigger.pressed span{background:#a24f23}
-.touch #gear,.touch #soundKey{position:fixed;top:calc(env(safe-area-inset-top) + 9px);right:calc(env(safe-area-inset-right) + 12px);width:42px;height:42px;font-size:25px;z-index:3}
-.touch #gear{z-index:6}
+.touch #soundKey{position:fixed;top:calc(env(safe-area-inset-top) + 9px);right:calc(env(safe-area-inset-right) + 12px);width:42px;height:42px;font-size:25px;z-index:3}
+
 .touch #soundKey{right:calc(env(safe-area-inset-right) + 63px);background:#11191eb5;font-size:18px}
 .touch #score{top:calc(env(safe-area-inset-top) + 9px);right:auto;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;letter-spacing:0;padding:7px 9px}
 .touch #map{width:clamp(76px,22vmin,126px);left:calc(12px + env(safe-area-inset-left));top:calc(9px + env(safe-area-inset-top))}
@@ -103,10 +116,10 @@ button{-webkit-tap-highlight-color:transparent}
 .touch #splash #logo{max-height:22vh;object-fit:contain}
 @media(max-width:800px){
  .touch #score{font-size:10px;left:auto;right:calc(112px + env(safe-area-inset-right));transform:none}
- .touch #settings{padding:14px 18px}
- .touch #settings h2{font-size:16px;margin-bottom:12px}
- .touch #settings select,.touch #close{padding:8px;margin:4px 0 12px}
- .touch #settings p{font-size:12px}
+
+
+
+
 }
 @media(orientation:portrait),(max-width:600px){
  .touch #splash{background-position:70% center}
@@ -120,12 +133,12 @@ button{-webkit-tap-highlight-color:transparent}
  .touch #result h1{font-size:13vw}
 }
 @media(orientation:landscape) and (max-height:510px){
- .touch #settings{padding:12px 20px;width:min(600px,94vw)}
- .touch #settings h2{font-size:17px;margin-bottom:8px}
- .touch #settings label:has(select){display:inline-block;width:48%;vertical-align:top}
- .touch #settings select,.touch #close{font-size:14px;padding:9px;margin:5px 0 10px}
- .touch #settings p{font-size:12px;margin:5px 0}
- .touch #settings #motion{margin:0}
+
+
+
+
+
+
 }
 </style>
 <div id="touchControls" hidden>
@@ -133,7 +146,7 @@ button{-webkit-tap-highlight-color:transparent}
  <button id="trigger"><span data-ja="発射" data-en="FIRE"></span></button>
  <button id="soundKey" aria-label="Sound">♪</button>
 </div>
-<button id="resume" hidden data-ja="タップで再開" data-en="TAP TO RESUME"></button>
+
 <style>
 html,body{width:100%;height:100%;overflow:hidden}
 body>canvas{position:fixed;inset:0;width:100%;height:100%}
@@ -145,7 +158,62 @@ body>canvas{position:fixed;inset:0;width:100%;height:100%}
  .touch #tip{max-width:90vw;white-space:normal}
 }
 </style>
-<script type="module">const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100
+
+<style>
+#splash{cursor:default;background-image:linear-gradient(90deg,#090909e0 0%,#0b0e1088 33%,transparent 68%),var(--cover)}
+#splash main,.touch #splash main{left:max(6vw,env(safe-area-inset-left));top:45%;width:min(44vw,610px);padding:0;background:none}
+#logo,.touch #splash #logo{width:100%;max-height:21vh;object-fit:contain;object-position:left}
+#splash small,.touch #splash main small{display:block;color:#ffc990;letter-spacing:.22em;padding:0 0 0 3px;background:none}
+#lang,#pause{position:fixed;right:calc(env(safe-area-inset-right) + 3vw);top:calc(env(safe-area-inset-top) + 3vh);border:1px solid #e8d7bb73;color:#fff6e7;background:#161616bc;font:bold 14px Arial;cursor:pointer}
+#lang{padding:10px 16px;border-radius:2px}
+#pause{z-index:3;height:42px;width:42px;border-radius:50%;font-size:18px}
+#options{border-block:1px solid #f9d9ac47;padding:1.5vh 0;margin:1.2vh 0 2.4vh}
+.row{display:flex;gap:12px;align-items:center;min-height:44px;font:bold clamp(12px,1.05vw,16px) Arial;letter-spacing:.05em}
+.row>span{width:22%;flex-shrink:0}
+#quality{display:flex;flex:1;gap:4px}
+#quality button,#backHome{cursor:pointer;background:#161817bb;color:#fff0df;border:1px solid #f5e4d638;padding:11px 4px;font:700 clamp(11px,.99vw,15px) Arial;white-space:nowrap}
+#quality button{flex:1}
+#quality button:last-child{flex:1.4}
+#quality button[aria-pressed=true]{color:#ffd398;background:#683808b0;border-color:#ffb55d;box-shadow:inset 0 -2px #ffb55d}
+#motion{flex:1;min-width:0;accent-color:#ffb55d;height:34px;cursor:pointer;margin:0}
+#amount{color:#ffca84;width:44px;text-align:right}
+#launch,.touch #launch{width:100%;margin:0;padding:0 14px;min-height:clamp(54px,8vh,78px);background:linear-gradient(105deg,#ffd28a,#ffa13b);font:900 clamp(19px,1.7vw,27px) Arial;letter-spacing:.12em;color:#211608;border:0;cursor:pointer}
+#launch:disabled{filter:grayscale(.8);cursor:progress}
+#launch:enabled:hover{filter:brightness(1.12)}
+#meter{margin:0 0 5px;width:100%}
+#backHome,#pauseTitle{display:none}
+.touch #splash.paused,#splash.paused{background:#060a0caa;backdrop-filter:blur(6px)}
+.touch #splash.paused main,#splash.paused main{top:50%;left:50%;transform:translate(-50%,-50%)}
+#splash.paused #eyebrow,#splash.paused #logo,#splash.paused footer{display:none}
+.paused #pauseTitle{display:block;font:900 italic clamp(28px,5vh,60px) Arial;text-align:center}
+.paused #backHome{display:block;margin:9px auto;padding:10px 20px}
+@media(max-width:1000px){
+ #splash main,.touch #splash main{width:51vw;left:max(4vw,env(safe-area-inset-left))}
+ .row{font-size:12px;gap:7px}
+ #quality button{font-size:11px;padding:9px 1px}
+ #lang,#pause{top:calc(9px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+}
+@media(orientation:portrait){
+ #splash main,.touch #splash main{width:88vw;left:6%;top:49%}
+ #splash,.touch #splash{background-image:linear-gradient(#07080930,#0b090baf 45%,#070809ad),var(--cover);background-position:70% center}
+ #options{background:#0c0d0eb0;padding:12px}
+ #splash main small,.touch #splash main small{font-size:11px}
+ .row>span{width:21%}
+ .row{font-size:11px;gap:5px}
+ #quality button{font-size:clamp(9px,2.5vw,12px)}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #splash main,.touch #splash main{top:42%;width:max(46vw,324px)}
+ #splash #logo,.touch #splash #logo{max-height:17vh}
+ .row{min-height:35px;gap:5px;font-size:11px}
+ #quality button{font-size:10px}
+ #options{margin:4px 0 8px;padding:3px 0}
+ #launch,.touch #launch{min-height:45px;font-size:17px}
+ #splash footer,.touch #splash footer{padding:5px 4vw calc(5px + env(safe-area-inset-bottom));font-size:10px}
+ #splash aside,.touch #splash aside{font-size:8px;margin-top:2px}
+ #pauseTitle{font-size:21px}
+}
+</style><script type="module">const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100
 document.documentElement.classList.toggle('touch',coarse)
 const el=id=>document.getElementById(id)
 function pref(key,fallback){
@@ -158,14 +226,14 @@ let loaded=0,ready=false
 function labels(){
  document.documentElement.lang=language
  for(const item of document.querySelectorAll('[data-en]'))item.textContent=tr(item.dataset.ja,item.dataset.en)
- el('gear').title=tr('設定','Settings')
- el('gear').setAttribute('aria-label',el('gear').title)
+ el('pause').title=tr('一時停止','Pause')
  progress(loaded)
 }
 function progress(n){
  loaded=n
  el('bar').style.width=n+'%'
- el('launch').textContent=ready?tr(document.documentElement.classList.contains('touch')?'タップで開始　 ↗':'クリックで開始　 ↗','START GAME　 ↗'):tr(n<95?'読み込み中 ':'準備中 ',n<95?'LOADING ':'PREPARING ')+n+'%'
+ el('launch').textContent=ready?(el('splash').classList.contains('paused')?tr('再開　 ▶','RESUME　 ▶'):tr('ゲーム開始　 ▶','START GAME　 ▶')):tr(n<95?'読み込み中 ':'準備中 ',n<95?'LOADING ':'PREPARING ')+n+'%'
+ el('launch').disabled=!ready
 }
 el('lang').value=language
 el('quality').value=pref('quality',coarse?'low':'standard')
@@ -175,16 +243,25 @@ el('motion').oninput=()=>{
  try{localStorage.setItem('iron.motion',el('motion').value)}catch{}
 }
 el('motion').oninput()
-el('gear').onclick=()=>{window.pauseGame?.();el('settings').showModal()}
-el('close').onclick=()=>el('settings').close()
-el('settings').onclose=()=>document.activeElement?.blur()
-for(const key of ['quality','lang'])el(key).onchange=()=>{
- try{localStorage.setItem('iron.'+key,el(key).value)}catch{}
- language=el('lang').value;labels();window.refreshGame?.()
+function choose(level){
+ el('quality').value=level
+ for(const btn of el('quality').children)btn.setAttribute('aria-pressed',btn.value===level)
 }
+choose(el('quality').value)
+for(const btn of el('quality').children)btn.onclick=()=>{
+ choose(btn.value)
+ try{localStorage.setItem('iron.quality',btn.value)}catch{}
+ window.refreshGame?.()
+}
+el('lang').onchange=()=>{
+ language=el('lang').value
+ try{localStorage.setItem('iron.lang',language)}catch{}
+ labels();window.refreshGame?.()
+}
+window.setPaused=value=>{el('splash').classList.toggle('paused',value);progress(loaded)}
 labels()
 window.markReady=()=>{ready=true;progress(100);el('meter').hidden=true}
-const manifest=[["core", 1474799, "text/javascript"], ["three", 658900, "text/javascript"], ["atlas", 537538, "image/webp"], ["dusk", 148098, "image/webp"], ["walls", 442800, "image/webp"], ["smoke", 788860, "image/webp"], ["road", 535864, "image/webp"], ["soot", 451848, "image/webp"], ["finishes", 657352, "image/webp"], ["gear", 384018, "image/webp"], ["big-explosion1", 254536, "audio/mpeg"], ["big-explosion2", 122752, "audio/mpeg"], ["bomb1", 82128, "audio/mpeg"], ["bomb3", 114560, "audio/mpeg"], ["bomb4", 97920, "audio/mpeg"], ["cannon2", 67081, "audio/mpeg"], ["machine-hit1", 26496, "audio/mpeg"], ["missile1", 82128, "audio/mpeg"], ["rotor", 638848, "audio/mpeg"], ["tracks", 2288976, "audio/mpeg"]]
+const manifest=[["core", 1474799, "text/javascript"], ["three", 658900, "text/javascript"], ["atlas", 537538, "image/webp"], ["dusk", 148098, "image/webp"], ["walls", 442800, "image/webp"], ["smoke", 788860, "image/webp"], ["road", 535864, "image/webp"], ["soot", 451848, "image/webp"], ["finishes", 657352, "image/webp"], ["gear", 384018, "image/webp"], ["rooms", 240926, "image/webp"], ["sand", 498098, "image/webp"], ["big-explosion1", 254536, "audio/mpeg"], ["big-explosion2", 122752, "audio/mpeg"], ["bomb1", 82128, "audio/mpeg"], ["bomb3", 114560, "audio/mpeg"], ["bomb4", 97920, "audio/mpeg"], ["cannon2", 67081, "audio/mpeg"], ["machine-hit1", 26496, "audio/mpeg"], ["missile1", 82128, "audio/mpeg"], ["rotor", 638848, "audio/mpeg"], ["tracks", 2288976, "audio/mpeg"]]
 const assets=window.assets={}
 const decoder=new TextDecoder()
 async function boot(){
@@ -193,7 +270,7 @@ async function boot(){
  if(window.embedded){
   data=Uint8Array.from(atob(window.embedded),ch=>ch.charCodeAt(0));window.embedded=null
  }else{
-  const res=await fetch('bundle.bin?v=362512be3270')
+  const res=await fetch('bundle.bin?v=fdce6e15c38e')
   if(!res.ok)throw Error(res.status)
   const reader=res.body.getReader()
   data=new Uint8Array(total)
@@ -213,11 +290,11 @@ async function boot(){
   if(type==='audio/mpeg')assets[key]=bytes.slice().buffer
   else assets[key]=URL.createObjectURL(new Blob([bytes],{type}))
  }
- await import('./game.js?v=362512be3270')
+ await import('./game.js?v=fdce6e15c38e')
 }
 boot().catch(e=>{
  console.error(e)
  el('launch').textContent=tr('読み込み失敗　再試行','LOAD FAILED · RETRY')
- el('launch').onclick=()=>location.reload()
+ el('launch').disabled=false;el('launch').onclick=()=>location.reload()
 })
 </script>
