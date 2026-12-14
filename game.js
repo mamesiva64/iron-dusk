@@ -1,13 +1,14 @@
 const {assets,tr}=window,T=await import(assets.three)
 const $=id=>document.getElementById(id),V=T.Vector3,pi=Math.PI,{sin,cos}=Math,clamp=T.MathUtils.clamp
-const scene=new T.Scene,cam=new T.PerspectiveCamera(54,1,.12,650),r=new T.WebGLRenderer({antialias:true})
+const handheld=document.documentElement.classList.contains('touch')
+const scene=new T.Scene,cam=new T.PerspectiveCamera(54,1,.12,650),r=new T.WebGLRenderer({antialias:!handheld})
 document.body.prepend(r.domElement)
 const loader=new T.TextureLoader()
 const [atlas,skyMap,facades,plumes,roadMap,soot,finishes,gear]=await Promise.all(['atlas','dusk','walls','smoke','road','soot','finishes','gear'].map(n=>loader.loadAsync(assets[n])))
 function tile(x,y,u=1,v=1,source=atlas){
  const img=source.image,c=document.createElement('canvas'),size=img.width/2
- c.width=c.height=620
- c.getContext('2d').drawImage(img,x*size+3,y*size+3,size-6,size-6,0,0,620,620)
+ c.width=c.height=handheld?384:620
+ c.getContext('2d').drawImage(img,x*size+3,y*size+3,size-6,size-6,0,0,c.width,c.height)
  const tex=new T.CanvasTexture(c)
  tex.colorSpace=T.SRGBColorSpace
  tex.wrapS=tex.wrapT=T.RepeatWrapping
@@ -46,17 +47,19 @@ const grade=new T.ShaderMaterial({
 })
 output.add(new T.Mesh(new T.PlaneGeometry(2,2),grade))
 function resizeGame(){
+ const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight
  const level=quality(),ultra=level==='ultra'
- r.setPixelRatio(Math.min(level==='low'?.8:ultra?1.75:1.25,devicePixelRatio))
- r.setSize(innerWidth,innerHeight)
- cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
+ r.setPixelRatio(Math.min(level==='low'?(handheld?1:.8):ultra?1.75:1.25,devicePixelRatio,Math.sqrt((handheld?1350000:5500000)/(w*h))))
+ r.setSize(w,h,false)
+ cam.aspect=w/h
+ cam.fov=cam.aspect<1?68:54;cam.updateProjectionMatrix()
  r.shadowMap.enabled=level!=='low'
  if(target){target.dispose();target=null}
  if(!ultra)return
- const w=r.domElement.width,h=r.domElement.height
- target=new T.WebGLRenderTarget(w,h,{type:r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,depthTexture:new T.DepthTexture(w,h)})
+ const rw=r.domElement.width,rh=r.domElement.height
+ target=new T.WebGLRenderTarget(rw,rh,{type:r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,depthTexture:new T.DepthTexture(rw,rh)})
  grade.uniforms.frame.value=target.texture;grade.uniforms.depthMap.value=target.depthTexture
- grade.uniforms.pixel.value.set(1/w,1/h)
+ grade.uniforms.pixel.value.set(1/rw,1/rh)
 }
 function renderWorld(){
  dust.geometry.setDrawRange(0,quality()==='low'?280:target?2800:1150)
@@ -80,6 +83,62 @@ const dust=new T.Points(motes,new T.ShaderMaterial({
  fragmentShader:`varying float alpha;void main(){gl_FragColor=vec4(1.,.77,.46,alpha*(1.-smoothstep(.04,.5,length(gl_PointCoord-.5))));}`
 }))
 dust.frustumCulled=false;scene.add(dust)
+// Generate one normal texture per facade atlas. Keep hard trim ridges and
+// low-frequency masonry relief separate to avoid exaggerating glass reflections.
+function normalAtlas(tile,type){
+ const img=tile.image,w=img.width,h=img.height
+ const rgba=img.getContext('2d').getImageData(0,0,w,h).data
+ const field=new Float32Array(w*h),normals=new Uint8Array(w*h*4)
+ for(let y=0,p=0;y<h;y++)for(let x=0;x<w;x++,p++){
+  const u=(x*3/w)%1,v=(y*(type===4?4:3)/h)%1
+  const luma=(rgba[p*4]*.28+rgba[p*4+1]*.58+rgba[p*4+2]*.14)/255
+  const edge=Math.min(u,1-u,v,1-v)
+  const border=1-T.MathUtils.smoothstep(edge,.04,.095)
+  const trim=1-T.MathUtils.smoothstep(Math.abs(edge-.065),.002,.023)
+  field[p]=type<0?luma:type===1?border*.43+trim*.27+luma*.05:
+   luma*.53+border*.24+trim*.11
+ }
+ for(let y=0,p=0;y<h;y++)for(let x=0;x<w;x++,p++){
+  const dx=(field[p+(x>0?-1:0)]-field[p+(x<w-1?1:0)])*1.5+
+   (field[p+(x>=4?-4:0)]-field[p+(x<w-4?4:0)])*.8
+  const dy=(field[p+(y<h-1?w:0)]-field[p+(y>0?-w:0)])*1.5+
+   (field[p+(y<h-4?4*w:0)]-field[p+(y>=4?-4*w:0)])*.8
+  const f=127/Math.sqrt(dx*dx+dy*dy+1)
+  normals[4*p]=128+dx*f;normals[4*p+1]=128+dy*f;normals[4*p+2]=128+f;normals[4*p+3]=255
+ }
+ const tex=new T.DataTexture(normals,w,h)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.flipY=true;tex.generateMipmaps=true
+ tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=tile.anisotropy;tex.needsUpdate=true
+ return tex
+}
+function detailWall(material,type){
+ const compile=material.onBeforeCompile
+ material.onBeforeCompile=shader=>{
+  compile.call(material,shader)
+  shader.vertexShader='varying vec2 wallUV; varying float tone;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+   #include <uv_vertex>
+   wallUV=uv;
+   float ix=float(gl_InstanceID);
+   tone=fract(sin(ix*13.3)*532.8);
+   vec2 shift=vec2(mod(ix,3.)/3.,mod(floor(ix/3.),${type===4?'4.)/4.':'3.)/3.'});
+   vMapUv+=shift;
+   vNormalMapUv+=shift;
+   #ifdef USE_EMISSIVEMAP
+    vEmissiveMapUv+=shift;
+   #endif
+  `)
+  shader.fragmentShader='varying vec2 wallUV; varying float tone;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float topShade=smoothstep(0.,.155,1.-wallUV.y);
+   float sideShade=smoothstep(0.,.046,min(wallUV.x,1.-wallUV.x));
+   outgoingLight*=(.69+.31*topShade)*(.78+.22*sideShade)*(.86+.21*tone);
+   float rim=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
+   outgoingLight+=vec3(.15,.17,.19)*rim*${type===1?'1.0':'.15'};
+   #include <opaque_fragment>
+  `)
+ }
+ material.customProgramCacheKey=()=>'relief-'+type
+}
+
 function roomWindows(material){
  material.onBeforeCompile=shader=>{
   shader.vertexShader='varying vec3 roomRay; varying vec2 pane; varying float roomID;\n'+shader.vertexShader.replace('#include <project_vertex>',`
@@ -138,7 +197,7 @@ const sky=new T.Mesh(new T.SphereGeometry(450,80,48),new T.ShaderMaterial({
 sky.rotation.y=pi/2
 scene.add(sky,new T.HemisphereLight(0xe2efff,0xc1a78c,1.85))
 const sun=new T.DirectionalLight(0xffcd91,3.75);sun.position.set(60,46,-65);scene.add(sun)
-r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;sun.castShadow=true;sun.shadow.mapSize.setScalar(handheld?1024:2048)
 Object.assign(sun.shadow.camera,{left:-56,right:56,top:56,bottom:-56,far:230});sun.shadow.normalBias=.045;scene.add(sun.target)
 let seed=783
 const rand=()=>((seed=seed*16807%2147483647)/2147483647),cube=new T.BoxGeometry,round=new T.CylinderGeometry(1,1,1,20),mats=new Map
@@ -576,14 +635,20 @@ function leaveTracks(){
 const debris=new T.DodecahedronGeometry(1),edgeDoor=surface(stone,0x433d38,.08)
 const shard=new T.Object3D
 const wallTiles=[tile(0,1,1,1,facades),tile(0,0,1,1,facades),tile(1,0,1,1,facades),tile(1,1,1,1,facades),front]
+const wallNormals=wallTiles.map(normalAtlas)
+concrete.bumpMap=null;concrete.normalMap=normalAtlas(stone,-1);concrete.normalScale.setScalar(.7)
 const roofCap=new T.CylinderGeometry(.12,1,1,6)
 function architecture(g,h,id){
  const type=(id*7+Math.floor(id/6))%5,parts=[],sets=new Map
  const glazed=type===1
  const bay=wallTiles[type].clone()
- bay.repeat.set(1/3,type===4?.25:1/3);bay.offset.set((id%3)/3,(id%3)/3);bay.needsUpdate=true
+ bay.repeat.set(1/3,type===4?.25:1/3);bay.offset.set((id%3)/3,(id%3)/(type===4?4:3));bay.needsUpdate=true
  const facade=surface(bay,glazed?0xffffff:0xe2d6cb,glazed?.012:.115)
  if(glazed){roomWindows(facade);facade.emissiveMap=bay;facade.emissive.setHex(0x8596ad);facade.roughness=.21}
+ const normal=wallNormals[type].clone()
+ normal.repeat.copy(bay.repeat);normal.offset.copy(bay.offset);normal.needsUpdate=true
+ facade.bumpMap=null;facade.normalMap=normal;facade.normalScale.setScalar(glazed?.69:1.18)
+ detailWall(facade,type)
  const trim=[0x564c49,0x38494e,0x864934,0x74716b,0x47565b][type]
  function piece(c,x,y,z,w,t,l,a=0,geo=cube){
   let key=mat(c).uuid+geo.uuid
@@ -617,6 +682,10 @@ function architecture(g,h,id){
    for(let col=-1;col<=1;col++){
     let x=col*u*2/3
     wall(!f&&!col?edgeDoor:facade,x,1.39,v-.15,u*2/3-.025,2.78,.28)
+    if((type===2||type===4)&&(f||col)){
+     wall(concrete,x,.34,v+.08,u*.55,.13,.36)
+     wall(trim,x,2.61,v+.06,u*.59,.12,.27)
+    }
     if(type===1||type===3)wall(trim,x-u/3+.18,1.4,v,.25,2.88,.62)
     if(!f&&!col)wall(trim,x,2.73,v+.52,3.95,.21,1.58)
     if(f&&((type===0&&col!==0)||(type===4&&col===0))){
@@ -872,8 +941,8 @@ function nextWave(){
 }
 function updateWaves(dt){
  if(hp<=0){
-  dying=true;keys={};speed=0;kick.set(0,0,0)
-  $('ui').hidden=true;document.exitPointerLock()
+  dying=true;releasePad();keys={};speed=0;kick.set(0,0,0)
+  $('ui').hidden=true;document.exitPointerLock?.()
   for(const {m} of [...shots,...projectiles])scene.remove(m)
   shots.length=projectiles.length=0
   return
@@ -890,7 +959,7 @@ function updateWaves(dt){
  $('msg').textContent=''
 }
 const recordings=Object.fromEntries(Object.entries(assets).filter(([_,d])=>d instanceof ArrayBuffer))
-const buffers={},loops={},decoder=new OfflineAudioContext(2,1,44100)
+const buffers={},loops={},decoder=new OfflineAudioContext(2,1,handheld?24000:44100)
 let mixer,muted=false,dying=false,deathTime=0,deathStage=0
 const decoded=Promise.all(Object.entries(recordings).map(async([name,encoded])=>{
  const data=encoded
@@ -913,14 +982,31 @@ function mix(){
  let t=audio.currentTime
  mixer.gain.setTargetAtTime(!muted&&(active||dying)?.82:0,t,.04)
  if(!loops.tracks)return
- const power=Math.min(1,Math.abs(speed)/12+((keys.KeyA||keys.KeyD) ? .44 : 0))
+ const power=Math.min(1,Math.abs(speed)/12+Math.abs(pad.turn)*.44+((keys.KeyA||keys.KeyD) ? .44 : 0))
  loops.tracks.volume.gain.setTargetAtTime(dying?0:power*.53,t,.16)
  loops.tracks.src.playbackRate.setTargetAtTime(.81+power*.27,t,.16)
  let distance=Infinity
  for(const e of enemies)if(e.air&&e.hp)distance=Math.min(distance,e.g.position.distanceTo(pos))
  loops.rotor.volume.gain.setTargetAtTime(dying?0:.32/(1+distance*.043),t,.32)
 }
-function start(){
+const touchMode=()=>document.documentElement.classList.contains('touch')
+const pad={drive:0,turn:0,stick:null,drag:null,trigger:null}
+function releasePad(){
+ Object.assign(pad,{drive:0,turn:0,stick:null,drag:null,trigger:null})
+ $('thumb').style.transform='';$('trigger').classList.remove('pressed')
+}
+function muteSound(){
+ muted=!muted
+ $('soundKey').textContent=muted?'×':'♪'
+ $('audioState').textContent=muted?tr('M  消音中','M  MUTED'):tr('M  音声 ON','M  SOUND ON')
+}
+function pauseGame(){
+ if(dying)return
+ active=false;keys={};releasePad();document.exitPointerLock?.()
+ mix();if(gameReady)draw()
+}
+window.pauseGame=pauseGame
+function start(touch=touchMode()){
  if(over||dying||!gameReady||$('settings').open)return
  if(!audio){
   audio=new AudioContext()
@@ -930,23 +1016,78 @@ function start(){
  }
  if(!$('splash').hidden)phaseTime=1.7
  $('ui').hidden=false;$('splash').hidden=true
- audio.resume();r.domElement.requestPointerLock()?.catch(()=>{})
+ audio.resume()
+ if(!touch)r.domElement.requestPointerLock?.()?.catch(()=>{})
  active=true
 }
-document.onpointerlockchange=()=>{if(!dying)active=!!document.pointerLockElement&&!over;keys={}}
+document.onpointerlockchange=()=>{if(!dying&&!touchMode())active=!!document.pointerLockElement&&!over;keys={}}
 onkeydown=e=>{
- if($('settings').open||!gameReady||e.target?.closest?.('button,select'))return
- if(e.code==='KeyM'&&!e.repeat){muted=!muted;$('audioState').textContent=muted?'M  消音中':'M  音声 ON'}
+ if($('settings').open||!gameReady||e.target?.closest?.('button,select,input'))return
+ if(e.code==='KeyM'&&!e.repeat)muteSound()
  if(dying)return
  keys[e.code]=true
  if(e.code==='KeyR'&&over){title();return}
  if(e.code==='Enter'&&!active)start()
- if(e.code==='Escape')active=false
+ if(e.code==='Escape')pauseGame()
 }
 onkeyup=e=>keys[e.code]=false
-onmousemove=e=>{if(active&&!dying){yaw-=e.movementX*.0023;pitch=clamp(pitch-e.movementY*.0019,-.58,.78)}}
-onmousedown=e=>{if(!gameReady||dying||$('settings').open||e.target?.closest?.('#gear,dialog'))return;if(over){if(!e.button)title();return}if(!active)start();else if(!e.button)fire()}
-onblur=()=>{if(!dying)active=false;keys={};document.exitPointerLock()}
+function rotateView(dx,dy,sx,sy){
+ yaw-=dx*sx;pitch=clamp(pitch-dy*sy,-.58,.78)
+}
+function moveStick(e){
+ const rect=$('stick').getBoundingClientRect(),radius=rect.width*.34
+ const dx=e.clientX-rect.left-rect.width/2,dy=e.clientY-rect.top-rect.height/2
+ const mag=Math.max(radius,Math.hypot(dx,dy))
+ const dead=v=>Math.sign(v)*Math.max(0,(Math.abs(v)-.14)/.86)
+ pad.drive=dead(-dy/mag);pad.turn=dead(-dx/mag)
+ $('thumb').style.transform='translate('+radius*dx/mag+'px,'+radius*dy/mag+'px)'
+}
+function releasePointer(e){
+ if(e.pointerId===pad.stick){pad.stick=null;pad.drive=pad.turn=0;$('thumb').style.transform=''}
+ if(e.pointerId===pad.trigger){pad.trigger=null;$('trigger').classList.remove('pressed')}
+ if(e.pointerId===pad.drag?.id)pad.drag=null
+}
+$('soundKey').onclick=muteSound
+$('resume').onclick=()=>start(true)
+$('splash').onclick=()=>{if(gameReady&&!active)start(true)}
+$('result').onclick=()=>{if(over)title()}
+window.addEventListener('pointerdown',e=>{
+ if(!gameReady||dying||$('settings').open||e.target.closest('#gear,dialog,#soundKey,#resume'))return
+ if(e.pointerType==='mouse'){
+  if(e.button)return
+  if(over){title();return}
+  document.documentElement.classList.remove('touch')
+  if(!active)start(false);else fire()
+  return
+ }
+ document.documentElement.classList.add('touch')
+ if(over||!$('splash').hidden)return
+ e.preventDefault()
+ if(!active){start(true);return}
+ e.target.setPointerCapture(e.pointerId)
+ if(e.target.closest('#stick')&&pad.stick===null){
+  pad.stick=e.pointerId;moveStick(e);return
+ }
+ if(e.target.closest('#trigger')&&pad.trigger===null){
+  pad.trigger=e.pointerId;$('trigger').classList.add('pressed');fire()
+ }
+ if(!pad.drag)pad.drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+})
+window.addEventListener('pointermove',e=>{
+ if(!active||dying)return
+ if(e.pointerType==='mouse'){if(!touchMode())rotateView(e.movementX,e.movementY,.0023,.0019);return}
+ if(e.pointerId===pad.stick)moveStick(e)
+ if(e.pointerId===pad.drag?.id){
+  const scale=2.65/Math.max(380,innerWidth)
+  rotateView(e.clientX-pad.drag.x,e.clientY-pad.drag.y,scale,1.5/Math.max(innerHeight,360))
+  pad.drag.x=e.clientX;pad.drag.y=e.clientY
+ }
+})
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(ev,releasePointer)
+window.addEventListener('contextmenu',e=>{if(touchMode()&&!$('settings').open)e.preventDefault()})
+onblur=pauseGame
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()})
+
 function destroyPlayer(dt){
  time+=dt;deathTime+=dt;damage=Math.max(0,damage-dt*1.8)
  if(deathStage<4&&deathTime> [.07,.48,.87,1.37][deathStage]){
@@ -977,7 +1118,7 @@ let shake=0
 const flashes=Array.from({length:3},()=>{let l=new T.PointLight(0xff8a35,0,17);scene.add(l);return l})
 let flashIndex=0
 function cloud(p,size,type){
- if(fx.length>480)return
+ if(fx.length>(handheld?145:480))return
  const flame=type==='fire',dust=type==='dust',life=flame?.27+rand()*.32:dust?1.7+rand():3+rand()*2
  const map=flame?fireTile:dust?dustTile:smokeTiles[Math.floor(rand()*4)]
  if(map===smokeTiles[1])size*=1.42
@@ -1054,6 +1195,25 @@ function trace(origin,d,maxRange=220,structuresOnly=false){
 function aim(){return trace(cam.position,cam.getWorldDirection(new V))}
 const kick=new V,projectiles=[]
 const core=new T.MeshBasicMaterial({color:0xfff4b0}),glow=new T.MeshBasicMaterial({color:0xff7820,transparent:true,opacity:.58,blending:T.AdditiveBlending,depthWrite:false})
+// Streaks are purely visual. The projectile still follows the game's original path.
+const amber=new T.MeshBasicMaterial({color:0xff7424,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false})
+const hotCore=new T.MeshBasicMaterial({color:new T.Color(2.5,1.54,.67)})
+const corona=new T.SpriteMaterial({map:halo.map,color:0xff7636,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
+const streak=new T.ConeGeometry(1,1,10)
+function enemyRound(origin){
+ const m=group()
+ const body=part(m,hotCore,0,0,0,.145,.145,.52,sphere)
+ const tail=part(m,amber,0,0,1.52,.22,3.15,.22,streak)
+ tail.rotation.x=pi/2
+ const ring=new T.Sprite(corona)
+ ring.scale.setScalar(1.64);m.add(ring)
+ for(const mesh of [body,tail])mesh.castShadow=mesh.receiveShadow=false
+ const lamp=flashes[flashIndex++%flashes.length]
+ lamp.position.copy(origin);lamp.intensity=225
+ cloud(origin,1.48,'fire');cloud(origin,1.22,'dust');spray(origin,8,.55)
+ return m
+}
+
 function fire(){
  if(cd>0||!active||dying)return
  const muzzle=player.bar.localToWorld(new V(0,0,-4.4)),end=aim().p
@@ -1144,10 +1304,10 @@ function update(dt){
  if(over)return
  if(dying){destroyPlayer(dt);return}
  phaseTime=Math.max(0,phaseTime-dt);time+=dt;cd=Math.max(0,cd-dt);notice-=dt;damage=Math.max(0,damage-dt*2);recoil=Math.max(0,recoil-dt*2.4)
- if(keys.Space)fire()
- let turn=((keys.KeyA?1:0)-(keys.KeyD?1:0))*dt*1.24
+ if(keys.Space||pad.trigger!==null)fire()
+ let turn=clamp((keys.KeyA?1:0)-(keys.KeyD?1:0)+pad.turn,-1,1)*dt*1.24
  player.g.rotation.y+=turn
- speed=T.MathUtils.damp(speed,keys.KeyW?14:keys.KeyS?-8:0,2.5,dt)
+ speed=T.MathUtils.damp(speed,keys.KeyW?14:keys.KeyS?-8:pad.drive*(pad.drive>0?14:8),2.5,dt)
  drive(dt,turn)
  animateDamage(dt)
  for(let e of enemies)if(e.hp){
@@ -1159,12 +1319,23 @@ function update(dt){
    dz=wave>1?clamp(dz,-dt*2,dt*2): cos(time*.45+e.x)*dt*2
    if(p.distanceTo(pos)>7){p.z+=dz;suspend(e,dz,0,dt)}
   }
+  if(!e.air){
+   e.kick=Math.max(0,(e.kick||0)-dt*3.4)
+   e.bar.position.z=-1.32+e.kick*.68
+  }
   if((e.cool-=dt)<=0&&p.distanceTo(pos)<90){
    e.cool=4+rand()*3
    e.side=-(e.side||1)
    let from=e.air?e.g.localToWorld(new V(e.side*3.95,-.61,-1.5)):p.clone().add(new V(0,2.4,0))
    let d=pos.clone().add(new V(0,1.3,0)).sub(from).normalize()
-   let m=e.air?missile(scene,true):part(scene,lit,0,0,0,.4,.4,1.35,sphere)
+   if(!e.air){
+    const end=e.bar.localToWorld(new V(0,0,-4.4))
+    const clearance=trace(from,d,from.distanceTo(end),true)
+    if(!clearance.target&&from.distanceTo(pos)>9)from=end
+    d=pos.clone().add(new V(0,1.3,0)).sub(from).normalize()
+    e.kick=1
+   }
+   const m=e.air?missile(scene,true):enemyRound(from)
    m.position.copy(from);m.lookAt(from.clone().sub(d))
    play(e.air?'missile1':'cannon2',from,.72)
    shots.push({m,d,life:5,rocket:e.air,next:0})
@@ -1174,6 +1345,14 @@ function update(dt){
   const s=shots[i],p=s.m.position,wall=trace(p,s.d,dt*22,true)
   if(wall.target)p.copy(wall.p)
   else p.addScaledVector(s.d,dt*22)
+  if(!s.rocket){
+   s.m.children[2].scale.setScalar(1.62+.24*sin(time*45))
+   if(time>=s.next){
+    s.next=time+.072
+    const q=p.clone().addScaledVector(s.d,-1.18)
+    if(q.distanceTo(pos)>4)cloud(q,.25,'dust')
+   }
+  }
   if(s.rocket&&time>=s.next){
    s.next=time+.052
    cloud(p.clone().addScaledVector(s.d,-1.7),.44,'dust')
@@ -1181,6 +1360,11 @@ function update(dt){
   let hit=p.distanceToSquared(pos.clone().add(new V(0,1.3,0)))<5
   if(hit||p.y<0||wall.target||(s.life-=dt)<0){
    if(hit){hp=Math.max(0,hp-10);damage=1;play('machine-hit1',null,.88)}
+   if(!s.rocket){
+    spray(p,hit?27:13,.84)
+    cloud(p,hit?1.2:1.75,hit?'smoke':'dust')
+    if(hit)shake=Math.max(shake,.75)
+   }
    boom(p,.65);scene.remove(s.m);shots.splice(i,1)
   }
  }
@@ -1189,29 +1373,40 @@ function update(dt){
 }
 const map=$('map').getContext('2d')
 function draw(){
+ const motion=Number($('motion').value)/100,rumble=shake*motion
  let forward=dir(yaw),pivot=pos.clone().add(new V(0,5.6,0)),back=forward.clone().negate()
  let range=Math.max(.1,Math.min(12.6,trace(pivot,back).p.distanceTo(pivot)-.32))
- cam.position.copy(pivot).addScaledVector(back,range);cam.position.y+=shake*.115*sin(time*93)+recoil*.24+Math.max(0,-pitch-.18)*7
- cam.rotation.set(pitch+shake*.014*sin(time*64),yaw+shake*.01*sin(time*82),shake*.012*sin(time*46),'YXZ');sky.position.copy(cam.position)
+ cam.position.copy(pivot).addScaledVector(back,range);cam.position.y+=rumble*.115*sin(time*93)+recoil*.24*motion+Math.max(0,-pitch-.18)*7
+ cam.rotation.set(pitch+rumble*.014*sin(time*64),yaw+rumble*.01*sin(time*82),rumble*.012*sin(time*46),'YXZ');sky.position.copy(cam.position)
  if(dying||over){
-  const a=yaw+.23*deathTime
+  const a=yaw+.23*deathTime*motion
   const center=pos.clone().add(new V(0,2,0))
-  const offset=new V(sin(a)*13,4+deathTime*1.1,cos(a)*13)
+  const offset=new V(sin(a)*13,4+deathTime*1.1*motion,cos(a)*13)
   const dist=trace(center,offset.clone().normalize()).p.distanceTo(center)
   cam.position.copy(center).add(offset.multiplyScalar(Math.min(1,Math.max(2,dist-.5)/offset.length())))
-  cam.lookAt(center);cam.rotation.z+=shake*.022*sin(time*56);sky.position.copy(cam.position)
+  cam.lookAt(center);cam.rotation.z+=rumble*.022*sin(time*56);sky.position.copy(cam.position)
  }else{
- let d=player.g.worldToLocal(aim().p);d.y-=2.44
+ const sight=aim()
+ $('aim').classList.toggle('locked',!!sight.target&&!sight.target.building)
+ let d=player.g.worldToLocal(sight.p);d.y-=2.44
  player.t.rotation.y=Math.atan2(-d.x,-d.z)
  player.bar.rotation.x=clamp(Math.atan2(d.y,Math.hypot(d.x,d.z)-1.32),-.29,1)
  player.bar.position.z=-1.32+recoil*.88
  }
  sun.position.copy(pos).add(new V(60,46,-65));sun.target.position.copy(pos)
  phaseDisplay()
- $('gear').hidden=active||dying||over
+ const phone=touchMode()
+ $('gear').hidden=(active&&!phone)||dying||over
+ $('touchControls').hidden=!phone||!active||dying||over
+ $('resume').hidden=!phone||active||dying||over||!$('splash').hidden
+ if(phone)$('trigger').style.setProperty('--reload',Math.round((1-cd/.92)*100)+'%')
  $('audioState').textContent=muted?tr('M  消音中','M  MUTED'):tr('M  音声 ON','M  SOUND ON')
  $('score').textContent='WAVE '+wave+tr('　撃破 ','   KILLS ')+kills+tr('　｜　戦車 ','  |  TANKS ')+enemies.filter(e=>!e.air&&e.hp).length+tr('　 ヘリ ','  HELIS ')+enemies.filter(e=>e.air&&e.hp).length+tr('　｜　ビル破壊 ','  |  BUILDINGS ')+buildings
  $('health').textContent=tr('装甲　','ARMOR ')+hp+' %';$('hp').style.width=hp*2+'px';$('speed').textContent=String(Math.round(Math.abs(speed)*3.6)).padStart(2,'0')+' km/h'
+ if(phone){
+  $('score').textContent='W'+wave+'   '+tr('撃破 ','KILLS ')+kills+'   '+tr('残り ','LEFT ')+enemies.filter(e=>e.hp).length
+  $('hp').style.width=hp+'px'
+ }
  $('load').textContent=cd>0?tr('装填中 ','RELOADING ')+cd.toFixed(1):tr('装填完了','READY')
  $('hit').style.opacity=damage
  if(!over&&notice<=0)$('msg').textContent=''
@@ -1236,7 +1431,7 @@ for(const unit of [player,...enemies])unit.g.traverse(m=>{
  transforms.push([m,m.position.clone(),m.rotation.clone(),m.material])
 })
 function title(){
- active=over=dying=false;keys={};document.exitPointerLock()
+ active=over=dying=false;releasePad();keys={};document.exitPointerLock?.()
  for(const f of fx){scene.remove(f.m);f.m.material.dispose()}
  for(const f of [...shots,...projectiles])scene.remove(f.m)
  shots.length=projectiles.length=fx.length=sparks.length=sparkPool.count=prints.count=printIndex=0
@@ -1257,7 +1452,7 @@ function title(){
   if(material&&m.material!==material){m.material.dispose();m.material=material}
   delete m.originalPaint
  }
- enemies.forEach((e,i)=>Object.assign(e,parked[i],{age:0,end:Infinity,destroyed:false,side:1}))
+ enemies.forEach((e,i)=>Object.assign(e,parked[i],{age:0,end:Infinity,destroyed:false,side:1,kick:0}))
  rubble.fill(0);kick.set(0,0,0)
  yaw=speed=cd=time=damage=recoil=notice=buildings=kills=intermission=shake=deathTime=deathStage=phaseTime=0
  pitch=-.093;hp=100;wave=1
@@ -1274,7 +1469,12 @@ function phaseDisplay(){
  $('phase').lastElementChild.textContent=a?tr('次の部隊まで ','NEXT WAVE IN ')+Math.ceil(intermission)+tr(' 秒',' s'):tr('夕暮れの市街戦','URBAN DUSK')
 }
 window.refreshGame=()=>{resizeGame();draw()}
-onresize=window.refreshGame
+let resizing=0
+onresize=()=>{
+ releasePad()
+ cancelAnimationFrame(resizing)
+ resizing=requestAnimationFrame(window.refreshGame)
+}
 resizeGame()
 
 let gameReady=false
@@ -1282,7 +1482,7 @@ update(0);draw()
 $('brand').src=$('logo').src
 await decoded
 gameReady=true;window.markReady()
-let last=performance.now()
+let wasActive=false,last=performance.now()
 function loop(now){
  let dt=Math.min(.1,(now-last)/1000)
  last=now
@@ -1290,7 +1490,8 @@ function loop(now){
   while(dt>.0167&&active){update(.0167);dt-=.0167}
   if(active)update(dt)
  }
- if(active||dying||over||!$('ui').hidden)draw()
+ if(active||wasActive)draw()
+ wasActive=active
  requestAnimationFrame(loop)
 }
 loop(last)

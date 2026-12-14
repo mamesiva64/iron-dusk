@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><link rel="icon" href="data:,"><title>IRON DUSK • 01</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>IRON DUSK • 01</title>
 <!-- Copyright 2010-2026 Three.js Authors
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
@@ -19,7 +19,7 @@ b{letter-spacing:4px;font:900 italic 26px Arial;letter-spacing:4px}small{color:#
 </style><body><div id="ui" hidden><div id="phase" hidden><strong></strong><div></div></div><div id="audioState">M  音声 ON</div><div id="hit"></div><section><img id="brand" width="158" alt="IRON DUSK"><br><small>01 &nbsp; // &nbsp; <span data-ja="夕暮れの市街戦" data-en="URBAN DUSK">夕暮れの市街戦</span></small></section><div id="score"></div>
 <section id="stats"><span id="health"></span><div id="hp"></div><span id="speed"></span></section>
 <canvas id="map" width="320" height="320"></canvas>
-<svg id="aim" width="88" height="88" stroke="ivory" fill="none" stroke-width="2"><circle cx="44" cy="44" r="16" stroke-width="1"/><path d="M2 44h30m24 0h30M44 58v19M44 26V15"/><circle cx="44" cy="44" r="1.6" fill="white"/></svg><div id="load"></div><div id="msg"></div><div id="tip"><span data-ja="クリックで開始　｜　W S 前後進　 A D 旋回　 マウス 照準　 左クリック 発射　 Esc 休止" data-en="CLICK TO RESUME  /  W S Move  ·  A D Turn  ·  Mouse Aim  ·  Click Fire  ·  Esc Pause">クリックで開始　｜　W S 前後進　 A D 旋回　 マウス 照準　 左クリック 発射　 Esc 休止</span></div></div>
+<svg viewBox="0 0 88 88" id="aim" width="88" height="88" stroke="ivory" fill="none" stroke-width="2"><circle cx="44" cy="44" r="16" stroke-width="1"/><path d="M2 44h30m24 0h30M44 58v19M44 26V15"/><circle cx="44" cy="44" r="1.6" fill="white"/></svg><div id="load"></div><div id="msg"></div><div id="tip"><span data-ja="クリックで再開　｜　W S 前後進　 A D 旋回　 マウス 照準　 左クリック 発射　 Esc 休止" data-en="CLICK TO RESUME  /  W S Move  ·  A D Turn  ·  Mouse Aim  ·  Click Fire  ·  Esc Pause">クリックで再開　｜　W S 前後進　 A D 旋回　 マウス 照準　 左クリック 発射　 Esc 休止</span></div></div>
 <style>
 #splash,#result{position:fixed;inset:0;z-index:4;cursor:pointer;font-family:Arial,sans-serif}
 #splash{background:linear-gradient(90deg,#0809088c,transparent 72%),url('cover.webp') center center/cover}
@@ -35,9 +35,9 @@ b{letter-spacing:4px;font:900 italic 26px Arial;letter-spacing:4px}small{color:#
 #audioState{position:absolute;right:3%;top:13%;font-size:12px}
 </style>
 <div id="splash"><main><small>　<span data-ja="無限ウェーブ　 /　 市街戦" data-en="ENDLESS WAVES　 /　 URBAN COMBAT">無限ウェーブ　 /　 市街戦</span></small><img id="logo" src="logo.webp" alt="IRON DUSK"><div id="meter"><div id="bar"></div></div><div id="launch">読み込み中 …</div></main>
-<footer><span data-ja="W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止" data-en="W S  Move　　 A D  Turn　　 Mouse  Aim　　 Click  Fire　　 M  Mute　　 Esc  Pause">W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止</span>
+<footer><span class="phone" data-ja="左スティックで移動　右側をなぞって照準　発射は長押し可　横画面推奨" data-en="Left stick to drive · Drag on the right to aim · Hold FIRE to shoot · Landscape recommended"></span><span data-ja="W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止" data-en="W S  Move　　 A D  Turn　　 Mouse  Aim　　 Click  Fire　　 M  Mute　　 Esc  Pause">W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止</span>
 <aside>Sound Effect Lab　 /　 TANKS ON TERRAIN, TRACKS CREAKING　© YleArkisto · Freesound #386661 · CC BY 4.0 · loop & speed edits</aside></footer></div>
-<div id="result" hidden><small><span data-ja="車体大破　 /　 MISSION FAILED" data-en="VEHICLE LOST　 /　 MISSION FAILED">車体大破　 /　 MISSION FAILED</span></small><h1>GAME OVER</h1><div id="report"></div><small><span data-ja="クリック または R でタイトルへ" data-en="CLICK OR PRESS R TO RETURN">クリック または R でタイトルへ</span></small></div>
+<div id="result" hidden><small><span data-ja="車体大破　 /　 MISSION FAILED" data-en="VEHICLE LOST　 /　 MISSION FAILED">車体大破　 /　 MISSION FAILED</span></small><h1>GAME OVER</h1><div id="report"></div><small><span class="phone" data-ja="タップでタイトルへ" data-en="TAP TO RETURN"></span><span class="desk" data-ja="クリック または R でタイトルへ" data-en="CLICK OR PRESS R TO RETURN">クリック または R でタイトルへ</span></small></div>
 <!-- https://soundeffect-lab.info/ • https://freesound.org/people/YleArkisto/sounds/386661/ • https://creativecommons.org/licenses/by/4.0/ -->
 
 <style>
@@ -63,9 +63,91 @@ b{letter-spacing:4px;font:900 italic 26px Arial;letter-spacing:4px}small{color:#
 <dialog id="settings"><h2 data-ja="設定" data-en="SETTINGS"></h2>
 <label><span data-ja="言語" data-en="Language"></span><select id="lang"><option value="ja">日本語</option><option value="en">English</option></select></label>
 <label><span data-ja="画質" data-en="Graphics"></span><select id="quality"><option value="low" data-ja="軽量" data-en="Low"></option><option value="standard" data-ja="標準" data-en="Standard"></option><option value="ultra" data-ja="シネマティック（高負荷）" data-en="Cinematic (GPU intensive)"></option></select></label>
-<p data-ja="シネマティックではブルーム、周辺減光、フィルム粒子、色調補正、接触陰影を追加します。プレイ中は Esc で設定を開けます。" data-en="Cinematic adds bloom, vignette, film grain, color grading and contact shadows. Pause with Esc to access settings."></p>
+<label><span data-ja="画面の揺れ" data-en="Camera shake"></span><output id="amount" for="motion"></output><input type="range" min="0" max="100" step="5" id="motion"></label>
+<p data-ja="シネマティックではブルーム、周辺減光、フィルム粒子、色調補正、接触陰影を追加します。" data-en="Cinematic adds bloom, vignette, film grain, color grading and contact shadows."></p>
 <button id="close" data-ja="閉じる" data-en="CLOSE"></button></dialog>
-<script type="module">const el=id=>document.getElementById(id)
+<style>html,body{overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body>canvas,#ui,#splash,#result,#touchControls{touch-action:none}
+button{-webkit-tap-highlight-color:transparent}
+#settings{max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto;width:min(455px,94vw)}
+#motion{width:100%;display:block;accent-color:#ffb050;height:28px;margin:6px 0 10px}
+#amount{float:right;color:#ffc37c}
+#touchControls,.phone,#resume,#soundKey{display:none}
+.touch .phone{display:inline}
+.touch .desk,.touch #splash footer>span:not(.phone),.touch #ui section:not(#stats),.touch #audioState,.touch #tip{display:none}
+.touch #touchControls{display:block;position:fixed;inset:0;pointer-events:none;--size:clamp(100px,31vmin,158px)}
+.touch #stick,.touch #trigger,.touch #soundKey,.touch #resume{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;color:ivory;display:grid;place-items:center;box-sizing:border-box;border:1px solid #fff8;background:#1120246b}
+.touch #stick{bottom:calc(5vmin + env(safe-area-inset-bottom));left:calc(6vmin + env(safe-area-inset-left));width:var(--size);height:var(--size);box-shadow:0 0 0 5px #0002,inset 0 0 14px #0006}
+#stick:before,#stick:after{content:"";position:absolute;background:#fff5;width:1px;height:88%}
+#stick:after{transform:rotate(90deg)}
+#thumb{border-radius:50%;background:#f6e5c4a8;border:2px solid #fff9;width:40%;height:40%;z-index:1}
+.touch #trigger{right:calc(8vmin + env(safe-area-inset-right));bottom:calc(9vmin + env(safe-area-inset-bottom));background:conic-gradient(#ffb552 var(--reload,100%),#fff3 0);width:calc(var(--size)*.76);height:calc(var(--size)*.76);border:0;padding:4px;color:#ffe2ae}
+#trigger span{display:grid;place-items:center;background:#32221ced;font:900 clamp(12px,3.4vmin,17px) Arial;letter-spacing:.08em;width:100%;height:100%;border-radius:50%}
+#trigger.pressed span{background:#a24f23}
+.touch #gear,.touch #soundKey{position:fixed;top:calc(env(safe-area-inset-top) + 9px);right:calc(env(safe-area-inset-right) + 12px);width:42px;height:42px;font-size:25px;z-index:3}
+.touch #gear{z-index:6}
+.touch #soundKey{right:calc(env(safe-area-inset-right) + 63px);background:#11191eb5;font-size:18px}
+.touch #score{top:calc(env(safe-area-inset-top) + 9px);right:auto;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;letter-spacing:0;padding:7px 9px}
+.touch #map{width:clamp(76px,22vmin,126px);left:calc(12px + env(safe-area-inset-left));top:calc(9px + env(safe-area-inset-top))}
+.touch #stats{left:calc(22px + env(safe-area-inset-left) + clamp(76px,22vmin,126px));top:calc(env(safe-area-inset-top) + 11px);bottom:auto;width:100px;font-size:11px;padding:2px 6px}
+.touch #stats #hp{margin:5px 0;width:100px;height:5px;background-size:auto;transform-origin:left}
+.touch #msg{font-size:14px;top:20%}
+.touch #aim{width:58px;height:58px}
+.touch #load{font-size:11px;top:calc(50% + 34px)}
+.touch #resume{top:50%;left:50%;transform:translate(-50%,-50%);border-radius:3px;white-space:nowrap;padding:16px 26px;background:#151a1eea;border-color:#fc9;z-index:2;font-weight:bold}
+.touch #splash footer{line-height:1.55;padding:12px max(4vw,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));font-size:12px;background:#080b0e99}
+.touch #splash aside{font-size:9px;margin-top:5px}
+.touch #splash main{left:calc(4vw + env(safe-area-inset-left))}
+.touch #launch{margin-top:2vh}
+.touch #splash small{font-size:10px}
+.touch #splash #logo{max-height:22vh;object-fit:contain}
+@media(max-width:800px){
+ .touch #score{font-size:10px;left:auto;right:calc(112px + env(safe-area-inset-right));transform:none}
+ .touch #settings{padding:14px 18px}
+ .touch #settings h2{font-size:16px;margin-bottom:12px}
+ .touch #settings select,.touch #close{padding:8px;margin:4px 0 12px}
+ .touch #settings p{font-size:12px}
+}
+@media(orientation:portrait),(max-width:600px){
+ .touch #splash{background-position:70% center}
+ .touch #splash main{width:86vw;left:7%;top:55%}
+ .touch #splash main small{background:#100c07bb;padding:6px}
+ .touch #score{right:auto;left:50%;transform:translateX(-50%);top:calc(92px + env(safe-area-inset-top));font-size:11px}
+ .touch #stats{left:104px}
+ .touch #map{width:76px}
+ .touch #phase strong{font-size:32px}
+ .touch #report{font-size:14px}
+ .touch #result h1{font-size:13vw}
+}
+@media(orientation:landscape) and (max-height:510px){
+ .touch #settings{padding:12px 20px;width:min(600px,94vw)}
+ .touch #settings h2{font-size:17px;margin-bottom:8px}
+ .touch #settings label:has(select){display:inline-block;width:48%;vertical-align:top}
+ .touch #settings select,.touch #close{font-size:14px;padding:9px;margin:5px 0 10px}
+ .touch #settings p{font-size:12px;margin:5px 0}
+ .touch #settings #motion{margin:0}
+}
+</style>
+<div id="touchControls" hidden>
+ <div id="stick"><div id="thumb"></div></div>
+ <button id="trigger"><span data-ja="発射" data-en="FIRE"></span></button>
+ <button id="soundKey" aria-label="Sound">♪</button>
+</div>
+<button id="resume" hidden data-ja="タップで再開" data-en="TAP TO RESUME"></button>
+<style>
+html,body{width:100%;height:100%;overflow:hidden}
+body>canvas{position:fixed;inset:0;width:100%;height:100%}
+#aim.locked{stroke:#ffc979;filter:drop-shadow(0 0 4px #ff892f)}
+#aim.locked circle:last-child{fill:#ffc979}
+@media(orientation:portrait){
+ .touch #splash main{top:52%;padding:18px 0;background:linear-gradient(90deg,transparent,#0e121470,transparent)}
+ .touch #splash #logo{max-height:24vh}
+ .touch #tip{max-width:90vw;white-space:normal}
+}
+</style>
+<script type="module">const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100
+document.documentElement.classList.toggle('touch',coarse)
+const el=id=>document.getElementById(id)
 function pref(key,fallback){
  try{return localStorage.getItem('iron.'+key)||fallback}catch{return fallback}
 }
@@ -83,12 +165,19 @@ function labels(){
 function progress(n){
  loaded=n
  el('bar').style.width=n+'%'
- el('launch').textContent=ready?tr('クリックで開始　 ↗','START GAME　 ↗'):tr(n<95?'読み込み中 ':'準備中 ',n<95?'LOADING ':'PREPARING ')+n+'%'
+ el('launch').textContent=ready?tr(document.documentElement.classList.contains('touch')?'タップで開始　 ↗':'クリックで開始　 ↗','START GAME　 ↗'):tr(n<95?'読み込み中 ':'準備中 ',n<95?'LOADING ':'PREPARING ')+n+'%'
 }
 el('lang').value=language
-el('quality').value=pref('quality','standard')
-el('gear').onclick=()=>{el('settings').showModal()}
+el('quality').value=pref('quality',coarse?'low':'standard')
+el('motion').value=pref('motion',matchMedia('(prefers-reduced-motion: reduce)').matches?'0':coarse?'30':'65')
+el('motion').oninput=()=>{
+ el('amount').textContent=el('motion').value+'%'
+ try{localStorage.setItem('iron.motion',el('motion').value)}catch{}
+}
+el('motion').oninput()
+el('gear').onclick=()=>{window.pauseGame?.();el('settings').showModal()}
 el('close').onclick=()=>el('settings').close()
+el('settings').onclose=()=>document.activeElement?.blur()
 for(const key of ['quality','lang'])el(key).onchange=()=>{
  try{localStorage.setItem('iron.'+key,el(key).value)}catch{}
  language=el('lang').value;labels();window.refreshGame?.()
@@ -104,7 +193,7 @@ async function boot(){
  if(window.embedded){
   data=Uint8Array.from(atob(window.embedded),ch=>ch.charCodeAt(0));window.embedded=null
  }else{
-  const res=await fetch('bundle.bin?v=96c0911e9a6d')
+  const res=await fetch('bundle.bin?v=362512be3270')
   if(!res.ok)throw Error(res.status)
   const reader=res.body.getReader()
   data=new Uint8Array(total)
@@ -124,7 +213,7 @@ async function boot(){
   if(type==='audio/mpeg')assets[key]=bytes.slice().buffer
   else assets[key]=URL.createObjectURL(new Blob([bytes],{type}))
  }
- await import('./game.js?v=96c0911e9a6d')
+ await import('./game.js?v=362512be3270')
 }
 boot().catch(e=>{
  console.error(e)
