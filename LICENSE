@@ -1,36 +1,50 @@
-IRON DUSK — Terms of use / 利用条件
+IRON DUSK • 利用条件 / Terms of use
+© 2026 mamesiva64
 
-© 2026 mamesiva64. All rights reserved to the extent permitted by law.
+原作 / Original game
+https://mamesiva64.github.io/iron-dusk/
 
-You may play IRON DUSK for personal use, including running a local copy, and
-share links to the official game and repository.
+個人でのプレイ、ローカルでの実行、原作へのリンクの共有は自由です。
+ゲームを改変し、GitHub のフォーク機能で作成したリポジトリに改変を
+掲載できます。改変版とフォークでは次の条件を守ってください。
 
-Without prior written permission, please do not
-- host, mirror, embed or redistribute the game on another site or service,
-  including modified versions
-- extract, republish, modify or reuse the game's artwork, logo, textures,
-  screenshots or other visual assets in another project or publication
-- copy, redistribute or publish the original game code or derivative works
-  beyond the uses permitted above.
+- タイトル画面から開ける利用条件と README に、原作者 @mamesiva64 の
+  表示と、上記の原作ページへのクリックできるリンクを残してください。
+- 本利用条件、著作権表示、第三者のライセンスとクレジットを保持し、
+  改変版は公式版と区別できるように変更した旨を明記してください。
 
-These conditions apply only to material in which the project owner holds
-the relevant rights. They do not restrict rights granted by applicable law,
-GitHub's Terms of Service (including viewing and forking on GitHub), or
-third-party licenses. Third-party materials remain subject to their own
-terms, including Three.js (MIT), Sound Effect Lab and the YleArkisto recording
-(CC BY 4.0). See the credits in README.md.
+次の利用には、原作者の事前の書面による許可が必要です。
 
-個人で遊ぶこと（手元の端末での実行を含む）と、公式ゲームページや
-リポジトリへのリンクの共有は自由です。
+- 原作や改変版を別のサイトで公開、設置、埋め込み、ミラー配信すること。
+  フォークからの GitHub Pages 公開も含みます。
+- 上記で認めた GitHub フォーク以外での再配布や転載。
+- イラスト、ロゴ、アイコン、テクスチャ、スクリーンショットなどの
+  画像素材をゲームから取り出して転載、加工、他作品に流用すること。
 
-事前に書面で許可を得ずに、以下の行為を行わないでください。
-- 改変版を含むゲームの他サイトやサービスへの転載、設置、埋め込み、再配布
-- イラスト、ロゴ、テクスチャ、スクリーンショット等の画像素材を取り出しての
-  転載、加工、他の作品や媒体での再利用
-- 上記で許可した範囲を超える独自コードの複製、再配布、改変版の公開
+本条件は原作者が権利を持つ範囲に限り適用します。法令、GitHub の
+利用規約、第三者のライセンスが認める権利を制限しません。
+Three.js（MIT）、効果音ラボ、YleArkisto の録音（CC BY 4.0）には
+それぞれの利用条件が適用されます。詳細は README をご覧ください。
 
-本条件は、プロジェクト所有者が権利を有する範囲に限り適用します。
-法令で認められる利用、GitHubの利用規約で認められる閲覧やフォーク、
-第三者のライセンスで認められる利用を制限しません。Three.js（MIT）、
-効果音ラボ、YleArkistoの録音（CC BY 4.0）等には、それぞれの利用条件が
-適用されます。詳細はREADME.mdのクレジットをご覧ください。
+You may play the game for personal use, run it locally and share links to
+the original. You may modify the game and publish changes in a GitHub fork
+of the original repository. For modifications and forks, you must
+
+- keep the credit to @mamesiva64 and a clickable link to the original game
+  at the URL above in both the terms accessible from the title screen and
+  the README, and
+- retain these terms, copyright notices, third-party licenses and credits,
+  and clearly identify modified versions as modified and unofficial.
+
+Prior written permission from the original author is required to
+
+- publish, host, embed or mirror the original or a modified version on
+  another site, including a GitHub Pages site built from a fork,
+- redistribute or republish it outside the permitted GitHub forks, or
+- extract visual assets such as illustrations, logos, icons, textures or
+  screenshots for republication, editing or use in other works.
+
+These terms apply only to rights held by the original author. They do not
+limit rights granted by applicable law, GitHub's Terms of Service or
+third-party licenses. Three.js (MIT), Sound Effect Lab and the YleArkisto
+recording (CC BY 4.0) remain subject to their own terms. See the README.

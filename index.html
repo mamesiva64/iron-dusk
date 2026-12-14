@@ -1,4 +1,11 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>IRON DUSK • 01</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#121619">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IRON DUSK">
+<link rel="icon" href="icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest"><title>IRON DUSK • 01</title>
 <!-- Copyright 2010-2026 Three.js Authors
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
@@ -35,6 +42,7 @@ b{letter-spacing:4px;font:900 italic 26px Arial;letter-spacing:4px}small{color:#
 #audioState{position:absolute;right:3%;top:13%;font-size:12px}
 </style>
 <div id="splash">
+<nav id="author"><a href="https://x.com/mamesiva64" target="_blank" rel="noopener noreferrer">𝕏　@mamesiva64</a><a href="https://github.com/mamesiva64/iron-dusk" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
 <select id="lang" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select>
 <main>
 <small id="eyebrow" data-ja="無限ウェーブ　 /　 市街戦" data-en="ENDLESS WAVES　 /　 URBAN COMBAT"></small>
@@ -53,8 +61,8 @@ b{letter-spacing:4px;font:900 italic 26px Arial;letter-spacing:4px}small{color:#
 <button id="launch" disabled>LOADING …</button>
 <button id="backHome" data-ja="タイトルに戻る" data-en="RETURN TO TITLE"></button>
 </main>
-<footer><span class="phone" data-ja="左スティックで移動　右側をなぞって照準　発射は長押し可　横画面推奨" data-en="Left stick to drive · Drag on the right to aim · Hold FIRE to shoot · Landscape recommended"></span><span data-ja="W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止" data-en="W S  Move　　 A D  Turn　　 Mouse  Aim　　 Click  Fire　　 M  Mute　　 Esc  Pause">W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止</span>
-<aside>Sound Effect Lab　 /　 TANKS ON TERRAIN, TRACKS CREAKING　© YleArkisto · Freesound #386661 · CC BY 4.0 · loop & speed edits</aside></footer></div>
+<footer><span class="phone" data-ja="左で移動　右で照準・長押しで連射　横画面推奨" data-en="Left to drive · Right to aim and fire · Hold to repeat · Play in landscape"></span><span data-ja="W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止" data-en="W S  Move　　 A D  Turn　　 Mouse  Aim　　 Click  Fire　　 M  Mute　　 Esc  Pause">W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止</span>
+<div hidden id="install" data-ja="全画面で遊ぶには Safariの共有 → ホーム画面に追加" data-en="For app view, use Safari → Share → Add to Home Screen"></div><button id="termsLink" data-ja="利用条件・クレジット" data-en="Terms &amp; credits"></button></footer></div>
 <div id="result" hidden><small><span data-ja="車体大破　 /　 MISSION FAILED" data-en="VEHICLE LOST　 /　 MISSION FAILED">車体大破　 /　 MISSION FAILED</span></small><h1>GAME OVER</h1><div id="report"></div><small><span class="phone" data-ja="タップでタイトルへ" data-en="TAP TO RETURN"></span><span class="desk" data-ja="クリック または R でタイトルへ" data-en="CLICK OR PRESS R TO RETURN">クリック または R でタイトルへ</span></small></div>
 <!-- https://soundeffect-lab.info/ • https://freesound.org/people/YleArkisto/sounds/386661/ • https://creativecommons.org/licenses/by/4.0/ -->
 
@@ -143,7 +151,7 @@ button{-webkit-tap-highlight-color:transparent}
 </style>
 <div id="touchControls" hidden>
  <div id="stick"><div id="thumb"></div></div>
- <button id="trigger"><span data-ja="発射" data-en="FIRE"></span></button>
+ <button id="trigger"><span id="aimThumb" data-ja="発射" data-en="FIRE"></span></button>
  <button id="soundKey" aria-label="Sound">♪</button>
 </div>
 
@@ -213,12 +221,139 @@ body>canvas{position:fixed;inset:0;width:100%;height:100%}
  #splash aside,.touch #splash aside{font-size:8px;margin-top:2px}
  #pauseTitle{font-size:21px}
 }
+</style><style>
+html,body,button,a,select{touch-action:manipulation}
+#lang{font-size:16px}
+#author{display:flex;position:fixed;top:calc(3vh + env(safe-area-inset-top));left:calc(5vw + env(safe-area-inset-left));background:#11171cba;border:1px solid #ffdfae46}
+#author a{display:flex;align-items:center;min-height:40px;padding:0 14px;color:#ffe6bf;text-decoration:none;font:bold 14px Arial}
+#author a+a{border-left:1px solid #ffdfae46}
+#author a:hover{background:#ffd38822}
+.paused #author{display:none}
+#install{font:12px Arial;color:#ffcd89;margin-top:3px}
+.touch #trigger{width:var(--size);height:var(--size);right:calc(6vmin + env(safe-area-inset-right));bottom:calc(5vmin + env(safe-area-inset-bottom));padding:0;background:#19191bbb;box-shadow:0 0 0 5px #0002,inset 0 0 14px #0006}
+#trigger:before,#trigger:after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none}
+#trigger:before{background:conic-gradient(#ffb552 var(--reload,100%),#fff3 0);-webkit-mask:radial-gradient(closest-side,transparent 93%,black 94%);mask:radial-gradient(closest-side,transparent 93%,black 94%)}
+#trigger:after{background:linear-gradient(#ffffff40,#ffffff40) center/1px 88% no-repeat,linear-gradient(#ffffff40,#ffffff40) center/88% 1px no-repeat}
+#trigger #aimThumb{width:43%;height:43%;color:#ffdb9d;background:#56351c;border:2px solid #ffbd68;z-index:1;font-size:clamp(10px,2.9vmin,15px);pointer-events:none}
+#trigger.pressed #aimThumb{background:#b64714;box-shadow:0 0 17px #ff7a2688}
+@media(max-width:700px),(max-height:510px){
+ #author{left:calc(12px + env(safe-area-inset-left));top:calc(9px + env(safe-area-inset-top))}
+ #author a{font-size:12px;padding:0 9px;min-height:35px}
+ #lang{padding:8px}
+ #install{font-size:10px}
+}
+@media(max-width:360px){#author a{padding:0 5px;font-size:11px}}
+@media(orientation:landscape) and (max-height:370px){
+ .touch #eyebrow,.touch #splash main #eyebrow{display:none}
+ .touch #splash:not(.paused) main{top:47%}
+ .touch #splash #logo{max-height:13vh}
+ .touch #splash footer{padding-top:1px;line-height:1.1}
+}
+</style>
+<dialog id="terms" aria-labelledby="termsHead">
+<header><strong id="termsHead" data-ja="利用条件・クレジット" data-en="Terms &amp; credits"></strong><form method="dialog"><button autofocus aria-label="Close">×</button></form></header>
+<article>
+<a href="https://mamesiva64.github.io/iron-dusk/" target="_blank" rel="noopener noreferrer" data-ja="原作　IRON DUSK ↗" data-en="Original game　IRON DUSK ↗"></a>　© 2026 @mamesiva64
+<p data-ja="改変とGitHubでのフォークは可能です。原作者名と原作へのリンクを利用条件とREADMEに残し、改変版であることを明記してください。他サイトでの公開や画像の転用には事前の書面による許可が必要です。" data-en="Modifications and GitHub forks are allowed. Retain the author credit and original game link in these terms and the README. Mark modifications as unofficial. Hosting elsewhere or reusing artwork requires prior written permission."></p>
+<details><summary data-ja="利用条件の全文" data-en="Full terms"></summary><pre>IRON DUSK • 利用条件 / Terms of use
+© 2026 mamesiva64
+
+原作 / Original game
+https://mamesiva64.github.io/iron-dusk/
+
+個人でのプレイ、ローカルでの実行、原作へのリンクの共有は自由です。
+ゲームを改変し、GitHub のフォーク機能で作成したリポジトリに改変を
+掲載できます。改変版とフォークでは次の条件を守ってください。
+
+- タイトル画面から開ける利用条件と README に、原作者 @mamesiva64 の
+  表示と、上記の原作ページへのクリックできるリンクを残してください。
+- 本利用条件、著作権表示、第三者のライセンスとクレジットを保持し、
+  改変版は公式版と区別できるように変更した旨を明記してください。
+
+次の利用には、原作者の事前の書面による許可が必要です。
+
+- 原作や改変版を別のサイトで公開、設置、埋め込み、ミラー配信すること。
+  フォークからの GitHub Pages 公開も含みます。
+- 上記で認めた GitHub フォーク以外での再配布や転載。
+- イラスト、ロゴ、アイコン、テクスチャ、スクリーンショットなどの
+  画像素材をゲームから取り出して転載、加工、他作品に流用すること。
+
+本条件は原作者が権利を持つ範囲に限り適用します。法令、GitHub の
+利用規約、第三者のライセンスが認める権利を制限しません。
+Three.js（MIT）、効果音ラボ、YleArkisto の録音（CC BY 4.0）には
+それぞれの利用条件が適用されます。詳細は README をご覧ください。
+
+You may play the game for personal use, run it locally and share links to
+the original. You may modify the game and publish changes in a GitHub fork
+of the original repository. For modifications and forks, you must
+
+- keep the credit to @mamesiva64 and a clickable link to the original game
+  at the URL above in both the terms accessible from the title screen and
+  the README, and
+- retain these terms, copyright notices, third-party licenses and credits,
+  and clearly identify modified versions as modified and unofficial.
+
+Prior written permission from the original author is required to
+
+- publish, host, embed or mirror the original or a modified version on
+  another site, including a GitHub Pages site built from a fork,
+- redistribute or republish it outside the permitted GitHub forks, or
+- extract visual assets such as illustrations, logos, icons, textures or
+  screenshots for republication, editing or use in other works.
+
+These terms apply only to rights held by the original author. They do not
+limit rights granted by applicable law, GitHub&#x27;s Terms of Service or
+third-party licenses. Three.js (MIT), Sound Effect Lab and the YleArkisto
+recording (CC BY 4.0) remain subject to their own terms. See the README.
+</pre></details>
+<h3 data-ja="サウンド" data-en="Audio"></h3>
+<a href="https://freesound.org/people/YleArkisto/sounds/386661/" target="_blank" rel="noopener noreferrer">Tanks on terrain, tracks creaking ↗</a><br>
+YleArkisto · Finnish Broadcasting Company · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 ↗</a>
+<p data-ja="ループ加工、再生速度・音量の調整を行いました。" data-en="Looped with variable playback speed and volume."></p>
+<p data-ja="その他の効果音　効果音ラボ" data-en="Other effects　Sound Effect Lab"></p>
+<details><summary>Three.js · MIT License</summary><pre>Copyright 2010-2026 Three.js Authors
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the &quot;Software&quot;), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. </pre></details>
+</article></dialog>
+<style>
+#termsLink{display:block;border:0;background:none;padding:7px 0;color:#ffd19d;font:13px Arial;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#terms{border:1px solid #ad8053;background:#14181c;color:#efe9de;width:min(620px,88vw);max-height:78dvh;max-width:90vw;padding:0;overflow:auto;overscroll-behavior:contain;cursor:auto;font:14px/1.6 Arial,sans-serif;touch-action:pan-y}
+#terms::backdrop{background:#020509bc}
+#terms header{display:flex;align-items:center;justify-content:space-between;background:#212327;padding:6px 12px 6px 20px;position:sticky;top:0;font-size:18px}
+#terms button{font-size:24px;width:42px;height:42px;border:1px solid #fff4;background:#18191a;color:#ffe3bd;cursor:pointer}
+#terms article{padding:18px 20px}
+#terms summary,#terms a{color:#ffc178;cursor:pointer}
+#terms pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 Arial,sans-serif;user-select:text}
+#terms h3{padding-top:12px;border-top:1px solid #fff3;margin-bottom:8px}
+@media(max-height:510px){#termsLink{padding:3px 0;font-size:12px}}
 </style><script type="module">const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100
 document.documentElement.classList.toggle('touch',coarse)
+const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+document.getElementById('install').hidden=!ios||standalone()
+window.fullGame=()=>{
+ const root=document.documentElement
+ if(standalone()||document.fullscreenElement||document.webkitFullscreenElement)return
+ const request=root.requestFullscreen||root.webkitRequestFullscreen
+ if(!request)return
+ try{request.call(root)?.catch(()=>{})}catch{}
+}
+// Keep rapid taps on the canvas and sticks from invoking Safari's smart zoom.
+for(const name of ['dblclick','gesturestart','gesturechange','gestureend']){
+ document.addEventListener(name,e=>{
+  if(e.target.closest?.('canvas,#touchControls,#pause,#result'))e.preventDefault()
+ },{passive:false})
+}
+document.addEventListener('touchend',e=>{
+ if(e.target.closest?.('canvas,#stick,#trigger'))e.preventDefault()
+},{passive:false})
 const el=id=>document.getElementById(id)
 function pref(key,fallback){
  try{return localStorage.getItem('iron.'+key)||fallback}catch{return fallback}
 }
+el('termsLink').onclick=()=>{el('terms').showModal();el('terms').scrollTop=0}
+el('terms').onclick=e=>{if(e.target===el('terms'))el('terms').close()}
 let language=pref('lang',navigator.language.toLowerCase().startsWith('ja')?'ja':'en')
 const tr=(ja,en)=>language==='ja'?ja:en
 window.tr=tr
@@ -270,7 +405,7 @@ async function boot(){
  if(window.embedded){
   data=Uint8Array.from(atob(window.embedded),ch=>ch.charCodeAt(0));window.embedded=null
  }else{
-  const res=await fetch('bundle.bin?v=fdce6e15c38e')
+  const res=await fetch('bundle.bin?v=0798a8564191')
   if(!res.ok)throw Error(res.status)
   const reader=res.body.getReader()
   data=new Uint8Array(total)
@@ -290,7 +425,7 @@ async function boot(){
   if(type==='audio/mpeg')assets[key]=bytes.slice().buffer
   else assets[key]=URL.createObjectURL(new Blob([bytes],{type}))
  }
- await import('./game.js?v=fdce6e15c38e')
+ await import('./game.js?v=0798a8564191')
 }
 boot().catch(e=>{
  console.error(e)

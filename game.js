@@ -281,7 +281,7 @@ function part(p,c,x,y,z,w,h,l,geo=cube){let m=new T.Mesh(geo,mat(c));m.position.
 function batch(g){
  let sets=new Map
  for(let m of [...g.children])if(m.isMesh&&!m.isInstancedMesh){let k=m.geometry.uuid+m.material.uuid;if(!sets.has(k))sets.set(k,[]);sets.get(k).push(m)}
- for(let ms of sets.values())if(ms.length>1){let b=new T.InstancedMesh(ms[0].geometry,ms[0].material,ms.length);ms.forEach((m,i)=>{m.updateMatrix();b.setMatrixAt(i,m.matrix);g.remove(m)});b.castShadow=b.receiveShadow=true;g.add(b)}
+ for(let ms of sets.values())if(ms.length>1){let b=new T.InstancedMesh(ms[0].geometry,ms[0].material,ms.length);ms.forEach((m,i)=>{m.updateMatrix();b.setMatrixAt(i,m.matrix);if(m.fixture)m.fixture.parts.push({mesh:b,index:i,source:m});g.remove(m)});b.castShadow=b.receiveShadow=true;g.add(b)}
 }
 const dark=0x262828,steel=0x514e44,lit=new T.MeshBasicMaterial({color:0xff4926}),glass=0x203541
 mats.set(0x777960,surface(paintMap,0xffffff,.055,.24))
@@ -310,7 +310,9 @@ const halo=new T.MeshBasicMaterial({map:new T.CanvasTexture(haloCanvas),transpar
 const disc=new T.PlaneGeometry()
 const lamps=[]
 function lamp(x,z,s){
- lamps.push(new V(x+2.12*s,6.46,z))
+ const fixture={x,z,bulb:new V(x+2.12*s,6.46,z),parts:[],down:false}
+ lamps.push(fixture)
+ const first=city.children.length
  part(city,pole,x,.31,z,.39,.62,.39,tapered)
  part(city,pole,x,3.41,z,.121,6.1,.121,tapered)
  part(city,dark,x,.71,z,.14,.22,.14,round)
@@ -322,6 +324,7 @@ function lamp(x,z,s){
  part(city,lampFace,x+2.12*s,6.92,z,.58,.096,.29,lantern)
  for(let a of [0,Math.PI/2])part(city,halo,x+2.12*s,6.85,z,2.2,1.55,1,disc).rotation.y=a
  part(city,halo,x+2.12*s,.04,z,6,7,1,disc).rotation.x=-pi/2
+ for(const m of city.children.slice(first))m.fixture=fixture
 }
 
 
@@ -1006,7 +1009,7 @@ for(let i=-3;i<3;i++)for(let j=-3;j<3;j++){
  }
  objects.push({g,h,w:7.8,hp:1,building:true,sections,hits:0,lost:0,limit:4+Math.ceil(h/6),falling:[],zoneHits:[0,0,0,0],floorHits:Array(h/3).fill(0)})
  for(let s of [-1,1]){
-  lamp(x+s*7.9,z+s*7,s)
+  lamp(x+s*8.75,z+s*7,s)
  }
 }
 buildRoads()
@@ -1079,8 +1082,11 @@ function lighting(){
  beams.intensity=n*530
  const key=Math.round(pos.x/4)+'/'+Math.round(pos.z/4)
  if(key!==lightCell){
-  lamps.sort((a,b)=>a.distanceToSquared(pos)-b.distanceToSquared(pos))
-  pools.forEach((l,i)=>l.position.copy(lamps[i]))
+  const nearby=lamps.filter(f=>!f.down).sort((a,b)=>a.bulb.distanceToSquared(pos)-b.bulb.distanceToSquared(pos))
+  pools.forEach((l,i)=>{
+   l.visible=!!nearby[i]
+   if(l.visible)l.position.copy(nearby[i].bulb)
+  })
   lightCell=key
  }
  pools.forEach(l=>l.intensity=6+156*n)
@@ -1166,10 +1172,10 @@ function mix(){
  loops.rotor.volume.gain.setTargetAtTime(dying?0:.32/(1+distance*.043),t,.32)
 }
 const touchMode=()=>document.documentElement.classList.contains('touch')
-const pad={drive:0,turn:0,stick:null,drag:null,trigger:null}
+const pad={drive:0,turn:0,aimX:0,aimY:0,stick:null,drag:null,trigger:null}
 function releasePad(){
- Object.assign(pad,{drive:0,turn:0,stick:null,drag:null,trigger:null})
- $('thumb').style.transform='';$('trigger').classList.remove('pressed')
+ Object.assign(pad,{drive:0,turn:0,aimX:0,aimY:0,stick:null,drag:null,trigger:null})
+ $('thumb').style.transform='';$('trigger').classList.remove('pressed');$('aimThumb').style.transform='';pad.aimX=pad.aimY=0
 }
 function muteSound(){
  muted=!muted
@@ -1199,7 +1205,7 @@ function start(touch=touchMode()){
 }
 document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchMode())pauseGame();keys={}}
 onkeydown=e=>{
- if(!gameReady||e.target?.closest?.('button,select,input'))return
+ if(!gameReady||$('terms').open||e.target?.closest?.('button,select,input,a,summary'))return
  if(!$('splash').hidden){if(e.code==='Enter'&&!e.repeat)start();return}
  if(e.code==='KeyM'&&!e.repeat)muteSound()
  if(dying)return
@@ -1212,23 +1218,26 @@ onkeyup=e=>keys[e.code]=false
 function rotateView(dx,dy,sx,sy){
  yaw-=dx*sx;pitch=clamp(pitch-dy*sy,-.58,.78)
 }
-function moveStick(e){
- const rect=$('stick').getBoundingClientRect(),radius=rect.width*.34
+function moveStick(e,right=false){
+ const rect=$(right?'trigger':'stick').getBoundingClientRect(),radius=rect.width*.34
  const dx=e.clientX-rect.left-rect.width/2,dy=e.clientY-rect.top-rect.height/2
  const mag=Math.max(radius,Math.hypot(dx,dy))
  const dead=v=>Math.sign(v)*Math.max(0,(Math.abs(v)-.14)/.86)
- pad.drive=dead(-dy/mag);pad.turn=dead(-dx/mag)
- $('thumb').style.transform='translate('+radius*dx/mag+'px,'+radius*dy/mag+'px)'
+ if(right){
+  const curve=v=>v*(.32+.68*Math.abs(v))
+  pad.aimX=curve(dead(dx/mag));pad.aimY=curve(dead(dy/mag))
+ }else{pad.drive=dead(-dy/mag);pad.turn=dead(-dx/mag)}
+ $(right?'aimThumb':'thumb').style.transform='translate('+radius*dx/mag+'px,'+radius*dy/mag+'px)'
 }
 function releasePointer(e){
  if(e.pointerId===pad.stick){pad.stick=null;pad.drive=pad.turn=0;$('thumb').style.transform=''}
- if(e.pointerId===pad.trigger){pad.trigger=null;$('trigger').classList.remove('pressed')}
+ if(e.pointerId===pad.trigger){pad.trigger=null;$('trigger').classList.remove('pressed');$('aimThumb').style.transform='';pad.aimX=pad.aimY=0}
  if(e.pointerId===pad.drag?.id)pad.drag=null
 }
 $('soundKey').onclick=muteSound
 $('pause').onclick=pauseGame
 $('backHome').onclick=title
-$('launch').onclick=()=>start()
+$('launch').onclick=()=>{if(touchMode())window.fullGame();start()}
 $('result').onclick=()=>{if(over)title()}
 window.addEventListener('pointerdown',e=>{
  if(!gameReady||dying||!$('splash').hidden||e.target.closest('#pause,#soundKey'))return
@@ -1248,7 +1257,7 @@ window.addEventListener('pointerdown',e=>{
   pad.stick=e.pointerId;moveStick(e);return
  }
  if(e.target.closest('#trigger')&&pad.trigger===null){
-  pad.trigger=e.pointerId;$('trigger').classList.add('pressed');fire()
+  pad.trigger=e.pointerId;$('trigger').classList.add('pressed');moveStick(e,true);fire();return
  }
  if(!pad.drag)pad.drag={id:e.pointerId,x:e.clientX,y:e.clientY}
 })
@@ -1256,6 +1265,7 @@ window.addEventListener('pointermove',e=>{
  if(!active||dying)return
  if(e.pointerType==='mouse'){if(!touchMode())rotateView(e.movementX,e.movementY,.0023,.0019);return}
  if(e.pointerId===pad.stick)moveStick(e)
+ if(e.pointerId===pad.trigger)moveStick(e,true)
  if(e.pointerId===pad.drag?.id){
   const scale=2.65/Math.max(380,innerWidth)
   rotateView(e.clientX-pad.drag.x,e.clientY-pad.drag.y,scale,1.5/Math.max(innerHeight,360))
@@ -1416,14 +1426,65 @@ function impact(p,target){
  if(target.hp)return
  target.age=0;target.next=0;target.stage=0;target.vy=1;target.end=Infinity
 }
+const fallen=new Set()
+const hiddenLamp=new T.Matrix4().makeScale(0,0,0)
+function setLamp(f,down){
+ f.down=down;lightCell=''
+ for(const {mesh,index,source} of f.parts){
+  mesh.setMatrixAt(index,down?hiddenLamp:source.matrix)
+  mesh.instanceMatrix.needsUpdate=true
+ }
+}
+function knockLamps(vehicle){
+ const g=vehicle.g,c=cos(g.rotation.y),s=sin(g.rotation.y)
+ for(const f of lamps){
+  const dx=f.x-g.position.x,dz=f.z-g.position.z
+  if(f.down||Math.abs(dx)>4.4||Math.abs(dz)>4.4)continue
+  if(Math.abs(dx*c-dz*s)>2.22||Math.abs(dx*s+dz*c)>3.48)continue
+  setLamp(f,true)
+  const pivot=group()
+  pivot.position.set(f.x,.12,f.z)
+  for(const {source:m} of f.parts){
+   if(m.material===halo||m.material===lampFace)continue
+   const piece=m.clone()
+   piece.position.x-=f.x;piece.position.z-=f.z
+   pivot.add(piece)
+  }
+  fallen.add({pivot,age:0,sign:Math.sign(dz)||1})
+  spray(f.bulb,16,.7);spray(pivot.position,12,.42);cloud(pivot.position,1.2,'dust')
+ }
+}
+function fallLamps(dt){
+ for(const f of fallen){
+  f.age+=dt
+  const t=Math.min(1,f.age/.78)
+  f.pivot.rotation.x=f.sign*(1.55*t*(.25+.75*t)-.1*Math.abs(sin((f.age-.78)*14))*Math.exp(-9*Math.max(0,f.age-.78))*Number(t===1))
+  if(t===1&&!f.hit){
+   f.hit=true
+   const p=f.pivot.position.clone();p.z+=f.sign*6.8
+   spray(p,10,.45);cloud(p,1.45,'dust')
+  }
+  if(f.age>4)f.pivot.position.y-=dt
+  if(f.age>5){scene.remove(f.pivot);fallen.delete(f)}
+ }
+}
 function drive(dt,turn){
  let move=speed*dt,next=pos.clone().addScaledVector(dir(player.g.rotation.y),move)
- if(blocked(next))move=speed=0
- else pos.copy(next)
+ if(blocked(next)){
+  const slide=pos.clone()
+  slide.x=next.x
+  if(blocked(slide))slide.x=pos.x
+  slide.z=next.z
+  if(blocked(slide))slide.z=pos.z
+  move=Math.sign(move)*slide.distanceTo(pos)
+  if(Math.abs(move)<.00001)speed=0
+  pos.copy(slide)
+ }else pos.copy(next)
  next.copy(pos).addScaledVector(kick,dt)
  if(!blocked(next)){move+=kick.dot(dir(player.g.rotation.y))*dt;pos.copy(next)}
  kick.multiplyScalar(Math.exp(-8*dt))
  suspend(player,move,turn,dt)
+ knockLamps(player)
  leaveTracks()
  rearLights.forEach(fn=>fn(dt))
  const churn=Math.min(1,Math.abs(speed)/10+Math.abs(turn)/Math.max(.001,dt)*.42)
@@ -1482,17 +1543,27 @@ function animateDamage(dt){
  }
 }
 
-function blocked(p){return Math.max(Math.abs(p.x),Math.abs(p.z))>81||objects.some(o=>(o.hp||o.building&&o.collapse<1.8)&&!o.air&&Math.abs(o.g.position.x-p.x)<(o.building?10.1:o.w+3.1)&&Math.abs(o.g.position.z-p.z)<(o.building?10.1:o.w+3.1))}
+function blocked(p){
+ if(Math.max(Math.abs(p.x),Math.abs(p.z))>81)return true
+ return objects.some(o=>{
+  if(o.air||!(o.hp||o.building&&o.collapse<1.8))return false
+  const x=Math.abs(o.g.position.x-p.x),z=Math.abs(o.g.position.z-p.z)
+  if(!o.building)return x<o.w+3.1&&z<o.w+3.1
+  return Math.max(0,x-6.6)**2+Math.max(0,z-6.6)**2<2.35**2
+ })
+}
 function update(dt){
  if(over)return
  if(dying){destroyPlayer(dt);return}
  phaseTime=Math.max(0,phaseTime-dt);time+=dt;cd=Math.max(0,cd-dt);notice-=dt;damage=Math.max(0,damage-dt*2);recoil=Math.max(0,recoil-dt*2.4)
+ if(pad.trigger!==null)rotateView(pad.aimX,pad.aimY,dt*2.15,dt*1.05)
  if(keys.Space||pad.trigger!==null)fire()
  let turn=clamp((keys.KeyA?1:0)-(keys.KeyD?1:0)+pad.turn,-1,1)*dt*1.24
  player.g.rotation.y+=turn
  speed=T.MathUtils.damp(speed,keys.KeyW?14:keys.KeyS?-8:pad.drive*(pad.drive>0?14:8),2.5,dt)
  drive(dt,turn)
  animateDamage(dt)
+ fallLamps(dt)
  for(let e of enemies)if(e.hp){
   let p=e.g.position
   if(e.air){p.x=e.x+sin(time*.42)*8;p.y=12+2*sin(time);e.tail.rotation.x+=dt*39;e.t.rotation.y+=dt*27;e.g.rotation.y=Math.atan2(p.x-pos.x,p.z-pos.z)+.42*cos(time*.42);e.g.rotation.z=.14*sin(time*.42)}
@@ -1500,7 +1571,7 @@ function update(dt){
    e.g.rotation.y=pi;e.t.rotation.y=Math.atan2(p.x-pos.x,p.z-pos.z)-pi
    let dz=e.z+4.4*sin(time*.45+e.x)-p.z
    dz=wave>1?clamp(dz,-dt*2,dt*2): cos(time*.45+e.x)*dt*2
-   if(p.distanceTo(pos)>7){p.z+=dz;suspend(e,dz,0,dt)}
+   if(p.distanceTo(pos)>7){p.z+=dz;suspend(e,dz,0,dt);knockLamps(e)}
   }
   if(!e.air){
    e.kick=Math.max(0,(e.kick||0)-dt*3.4)
@@ -1617,6 +1688,9 @@ for(const unit of [player,...enemies])unit.g.traverse(m=>{
  transforms.push([m,m.position.clone(),m.rotation.clone(),m.material])
 })
 function title(){
+ for(const f of fallen)scene.remove(f.pivot)
+ fallen.clear()
+ for(const f of lamps)if(f.down)setLamp(f,false)
  active=over=dying=false;releasePad();keys={};document.exitPointerLock?.()
  for(const f of fx){scene.remove(f.m);f.m.material.dispose()}
  for(const f of [...shots,...projectiles])scene.remove(f.m)

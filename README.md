@@ -10,15 +10,19 @@ PC・スマホ対応の3D戦車ゲームです。ウェーブ1は夕暮れ、2�
 
 Fight through dusk in Wave 1 and twilight in Wave 2. From Wave 3 onward, the city is lit by moonlight, streetlights and windows. Buildings break apart in sections, and individual wheels follow the rubble under each track. Play in a WebGL 2 browser on desktop or mobile.
 
+**原作 / Original**　[@mamesiva64](https://x.com/mamesiva64) · [IRON DUSK](https://mamesiva64.github.io/iron-dusk/) · [GitHub](https://github.com/mamesiva64/iron-dusk)
+
 **制作クレジット / AI development credit**　GPT-6.3-Astra
 
 ## スマホ · Mobile
 
-横画面を推奨します。左スティックで前後進と旋回、右側のドラッグで照準を操作します。発射ボタンを押したまま指を動かすと、照準を動かしながら連射できます。右上の「Ⅱ」で一時停止し、「再開」でゲームに戻れます。
+横画面推奨。左スティックで移動・旋回、右スティックで照準を動かします。右は押すと発射、長押しで連射します。照準だけ動かすにはスティックの外をドラッグしてください。右上の「Ⅱ」で一時停止できます。
 
-Landscape works best. Steer with the left stick and drag on the right to aim. Hold and drag **FIRE** to shoot while aiming. Tap Ⅱ to pause and change settings, then tap **Resume**.
+iPhoneではSafariの「共有」から「ホーム画面に追加」を選び、「ウェブアプリとして開く」があればオンにして追加します。ホーム画面の戦車アイコンから起動できます。
 
-<img src="docs/images/mobile.jpg" alt="Mobile controls with the steering stick on the left and the fire button on the right" width="580">
+Use the left stick to drive and the right stick to aim and fire. Hold to keep firing or drag outside the sticks to aim without firing. Tap Ⅱ to pause. On iPhone, choose **Share → Add to Home Screen** in Safari and enable **Open as Web App** if shown.
+
+<img src="docs/images/mobile.jpg" alt="Mobile controls with the steering stick on the left and the aiming and firing stick on the right" width="580">
 
 ## PC · Desktop
 
@@ -39,9 +43,9 @@ The title and pause screens let you switch languages, choose graphics quality an
 
 ## 利用条件 · Terms of use
 
-公式ページへのリンクは歓迎です。ゲームの無断転載、他サイトへの設置や埋め込み、画像素材の無断転用はご遠慮ください。第三者の素材には各提供元の条件が適用されます。[利用条件の全文](LICENSE)
+改変とGitHub上のフォークは可能です。タイトルから開ける利用条件とREADMEに原作者名と[原作リンク](https://mamesiva64.github.io/iron-dusk/)を残し、改変版であることを明記してください。他サイトへの設置や画像の転用には事前の書面による許可が必要です。[利用条件の全文](LICENSE)
 
-Please link to the official game. Do not mirror, embed or redistribute the game or reuse its artwork without permission. See the [terms of use](LICENSE) for exceptions and third-party rights.
+Modifications and GitHub forks are allowed. Keep the author credit and [original game link](https://mamesiva64.github.io/iron-dusk/) in the title screen terms and README. Mark modified versions as unofficial. Hosting elsewhere or reusing artwork requires prior written permission. See the [full terms](LICENSE).
 
 ## Credits
 
