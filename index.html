@@ -62,7 +62,7 @@ b{letter-spacing:4px;font:900 italic 26px Arial;letter-spacing:4px}small{color:#
 <button id="backHome" data-ja="タイトルに戻る" data-en="RETURN TO TITLE"></button>
 </main>
 <footer><span class="phone" data-ja="左で移動　右で照準・長押しで連射　横画面推奨" data-en="Left to drive · Right to aim and fire · Hold to repeat · Play in landscape"></span><span data-ja="W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止" data-en="W S  Move　　 A D  Turn　　 Mouse  Aim　　 Click  Fire　　 M  Mute　　 Esc  Pause">W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止</span>
-<div hidden id="install" data-ja="全画面で遊ぶには Safariの共有 → ホーム画面に追加" data-en="For app view, use Safari → Share → Add to Home Screen"></div><button id="termsLink" data-ja="利用条件・クレジット" data-en="Terms &amp; credits"></button></footer></div>
+<div class="more"><button id="installLink" data-ja="ホーム画面に追加" data-en="Add to Home Screen"></button><button id="termsLink" data-ja="利用条件・クレジット" data-en="Terms &amp; credits"></button></div></footer></div>
 <div id="result" hidden><small><span data-ja="車体大破　 /　 MISSION FAILED" data-en="VEHICLE LOST　 /　 MISSION FAILED">車体大破　 /　 MISSION FAILED</span></small><h1>GAME OVER</h1><div id="report"></div><small><span class="phone" data-ja="タップでタイトルへ" data-en="TAP TO RETURN"></span><span class="desk" data-ja="クリック または R でタイトルへ" data-en="CLICK OR PRESS R TO RETURN">クリック または R でタイトルへ</span></small></div>
 <!-- https://soundeffect-lab.info/ • https://freesound.org/people/YleArkisto/sounds/386661/ • https://creativecommons.org/licenses/by/4.0/ -->
 
@@ -229,7 +229,7 @@ html,body,button,a,select{touch-action:manipulation}
 #author a+a{border-left:1px solid #ffdfae46}
 #author a:hover{background:#ffd38822}
 .paused #author{display:none}
-#install{font:12px Arial;color:#ffcd89;margin-top:3px}
+
 .touch #trigger{width:var(--size);height:var(--size);right:calc(6vmin + env(safe-area-inset-right));bottom:calc(5vmin + env(safe-area-inset-bottom));padding:0;background:#19191bbb;box-shadow:0 0 0 5px #0002,inset 0 0 14px #0006}
 #trigger:before,#trigger:after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none}
 #trigger:before{background:conic-gradient(#ffb552 var(--reload,100%),#fff3 0);-webkit-mask:radial-gradient(closest-side,transparent 93%,black 94%);mask:radial-gradient(closest-side,transparent 93%,black 94%)}
@@ -240,7 +240,7 @@ html,body,button,a,select{touch-action:manipulation}
  #author{left:calc(12px + env(safe-area-inset-left));top:calc(9px + env(safe-area-inset-top))}
  #author a{font-size:12px;padding:0 9px;min-height:35px}
  #lang{padding:8px}
- #install{font-size:10px}
+
 }
 @media(max-width:360px){#author a{padding:0 5px;font-size:11px}}
 @media(orientation:landscape) and (max-height:370px){
@@ -250,16 +250,32 @@ html,body,button,a,select{touch-action:manipulation}
  .touch #splash footer{padding-top:1px;line-height:1.1}
 }
 </style>
+<dialog id="install" aria-labelledby="installHead">
+<header><strong id="installHead" data-ja="ホーム画面に追加" data-en="Add to Home Screen"></strong><form method="dialog"><button autofocus aria-label="Close">×</button></form></header>
+<article>
+<h3>iPhone / iPad · Safari</h3>
+<ol>
+<li data-ja="Safariでこのページを開き、共有ボタンをタップします。見当たらない場合はページメニューから「共有」を選びます。" data-en="Open this page in Safari and tap Share. If needed, open the page menu to find Share."></li>
+<li data-ja="「ホーム画面に追加」を選びます。表示されない場合は「アクションを編集」から追加できます。" data-en="Choose Add to Home Screen. If missing, use Edit Actions to add it."></li>
+<li data-ja="「ウェブアプリとして開く」があればオンにして、「追加」をタップします。" data-en="Enable Open as Web App if available and tap Add."></li>
+</ol>
+<h3>Android · Chrome</h3>
+<p data-ja="右上の「︙」から「ホーム画面に追加」を選び、画面に従ってインストールまたはショートカットを作成します。" data-en="Open the ⋮ menu, choose Add to Home screen, then follow the prompts to install or create a shortcut."></p>
+<p data-ja="ホーム画面の戦車アイコンから起動してください。横画面推奨です。" data-en="Launch from the tank icon on your home screen. Landscape works best."></p>
+</article></dialog>
 <dialog id="terms" aria-labelledby="termsHead">
 <header><strong id="termsHead" data-ja="利用条件・クレジット" data-en="Terms &amp; credits"></strong><form method="dialog"><button autofocus aria-label="Close">×</button></form></header>
 <article>
 <a href="https://mamesiva64.github.io/iron-dusk/" target="_blank" rel="noopener noreferrer" data-ja="原作　IRON DUSK ↗" data-en="Original game　IRON DUSK ↗"></a>　© 2026 @mamesiva64
-<p data-ja="改変とGitHubでのフォークは可能です。原作者名と原作へのリンクを利用条件とREADMEに残し、改変版であることを明記してください。他サイトでの公開や画像の転用には事前の書面による許可が必要です。" data-en="Modifications and GitHub forks are allowed. Retain the author credit and original game link in these terms and the README. Mark modifications as unofficial. Hosting elsewhere or reusing artwork requires prior written permission."></p>
+<p data-ja="プレイ動画の投稿・実況配信は事前許可不要です。改変とGitHubでのフォークは可能です。原作者名と原作へのリンクを利用条件とREADMEに残し、改変版であることを明記してください。他サイトでの公開や画像の転用には事前の書面による許可が必要です。" data-en="Gameplay videos and livestreams need no prior permission. Modifications and GitHub forks are allowed. Retain the author credit and original game link in these terms and the README. Mark modifications as unofficial. Hosting elsewhere or reusing artwork requires prior written permission."></p>
 <details><summary data-ja="利用条件の全文" data-en="Full terms"></summary><pre>IRON DUSK • 利用条件 / Terms of use
 © 2026 mamesiva64
 
 原作 / Original game
 https://mamesiva64.github.io/iron-dusk/
+
+ゲームプレイや実況のライブ配信と録画動画の投稿に、原作者の事前許可は不要です。
+この許可はゲーム本体や素材の配布には適用されません。
 
 個人でのプレイ、ローカルでの実行、原作へのリンクの共有は自由です。
 ゲームを改変し、GitHub のフォーク機能で作成したリポジトリに改変を
@@ -282,6 +298,10 @@ https://mamesiva64.github.io/iron-dusk/
 利用規約、第三者のライセンスが認める権利を制限しません。
 Three.js（MIT）、効果音ラボ、YleArkisto の録音（CC BY 4.0）には
 それぞれの利用条件が適用されます。詳細は README をご覧ください。
+
+You may livestream gameplay and publish recorded gameplay videos, with or
+without commentary, without asking the original author for permission.
+This does not authorize distribution of the game itself or its assets.
 
 You may play the game for personal use, run it locally and share links to
 the original. You may modify the game and publish changes in a GitHub fork
@@ -317,21 +337,20 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. </pre></details>
 </article></dialog>
 <style>
-#termsLink{display:block;border:0;background:none;padding:7px 0;color:#ffd19d;font:13px Arial;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-#terms{border:1px solid #ad8053;background:#14181c;color:#efe9de;width:min(620px,88vw);max-height:78dvh;max-width:90vw;padding:0;overflow:auto;overscroll-behavior:contain;cursor:auto;font:14px/1.6 Arial,sans-serif;touch-action:pan-y}
-#terms::backdrop{background:#020509bc}
-#terms header{display:flex;align-items:center;justify-content:space-between;background:#212327;padding:6px 12px 6px 20px;position:sticky;top:0;font-size:18px}
-#terms button{font-size:24px;width:42px;height:42px;border:1px solid #fff4;background:#18191a;color:#ffe3bd;cursor:pointer}
-#terms article{padding:18px 20px}
-#terms summary,#terms a{color:#ffc178;cursor:pointer}
-#terms pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 Arial,sans-serif;user-select:text}
-#terms h3{padding-top:12px;border-top:1px solid #fff3;margin-bottom:8px}
-@media(max-height:510px){#termsLink{padding:3px 0;font-size:12px}}
+.more{display:flex;gap:20px;flex-wrap:wrap}#install article h3:first-child{border:0;margin:0;padding:0}#install ol{padding-left:22px}#install li{margin:8px 0}
+.more button{display:block;border:0;background:none;padding:7px 0;color:#ffd19d;font:13px Arial;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+dialog{border:1px solid #ad8053;background:#14181c;color:#efe9de;width:min(620px,88vw);max-height:78dvh;max-width:90vw;padding:0;overflow:auto;overscroll-behavior:contain;cursor:auto;font:14px/1.6 Arial,sans-serif;touch-action:pan-y}
+dialog::backdrop{background:#020509bc}
+dialog header{display:flex;align-items:center;justify-content:space-between;background:#212327;padding:6px 12px 6px 20px;position:sticky;top:0;font-size:18px}
+dialog button{font-size:24px;width:42px;height:42px;border:1px solid #fff4;background:#18191a;color:#ffe3bd;cursor:pointer}
+dialog article{padding:18px 20px}
+dialog summary,dialog a{color:#ffc178;cursor:pointer}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 Arial,sans-serif;user-select:text}
+dialog h3{padding-top:12px;border-top:1px solid #fff3;margin-bottom:8px}
+@media(max-height:510px){.more button{padding:3px 0;font-size:12px}}
 </style><script type="module">const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100
 document.documentElement.classList.toggle('touch',coarse)
 const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
-const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
-document.getElementById('install').hidden=!ios||standalone()
 window.fullGame=()=>{
  const root=document.documentElement
  if(standalone()||document.fullscreenElement||document.webkitFullscreenElement)return
@@ -352,8 +371,11 @@ const el=id=>document.getElementById(id)
 function pref(key,fallback){
  try{return localStorage.getItem('iron.'+key)||fallback}catch{return fallback}
 }
-el('termsLink').onclick=()=>{el('terms').showModal();el('terms').scrollTop=0}
-el('terms').onclick=e=>{if(e.target===el('terms'))el('terms').close()}
+for(const id of ['terms','install']){
+ const dialog=el(id)
+ el(id+'Link').onclick=()=>{dialog.showModal();dialog.scrollTop=0}
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+}
 let language=pref('lang',navigator.language.toLowerCase().startsWith('ja')?'ja':'en')
 const tr=(ja,en)=>language==='ja'?ja:en
 window.tr=tr
@@ -405,7 +427,7 @@ async function boot(){
  if(window.embedded){
   data=Uint8Array.from(atob(window.embedded),ch=>ch.charCodeAt(0));window.embedded=null
  }else{
-  const res=await fetch('bundle.bin?v=0798a8564191')
+  const res=await fetch('bundle.bin?v=e8f69826577a')
   if(!res.ok)throw Error(res.status)
   const reader=res.body.getReader()
   data=new Uint8Array(total)
@@ -425,7 +447,7 @@ async function boot(){
   if(type==='audio/mpeg')assets[key]=bytes.slice().buffer
   else assets[key]=URL.createObjectURL(new Blob([bytes],{type}))
  }
- await import('./game.js?v=0798a8564191')
+ await import('./game.js?v=e8f69826577a')
 }
 boot().catch(e=>{
  console.error(e)

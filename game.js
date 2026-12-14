@@ -1205,7 +1205,7 @@ function start(touch=touchMode()){
 }
 document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchMode())pauseGame();keys={}}
 onkeydown=e=>{
- if(!gameReady||$('terms').open||e.target?.closest?.('button,select,input,a,summary'))return
+ if(!gameReady||$('terms').open||$('install').open||e.target?.closest?.('button,select,input,a,summary'))return
  if(!$('splash').hidden){if(e.code==='Enter'&&!e.repeat)start();return}
  if(e.code==='KeyM'&&!e.repeat)muteSound()
  if(dying)return

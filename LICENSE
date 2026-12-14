@@ -4,6 +4,9 @@ IRON DUSK • 利用条件 / Terms of use
 原作 / Original game
 https://mamesiva64.github.io/iron-dusk/
 
+ゲームプレイや実況のライブ配信と録画動画の投稿に、原作者の事前許可は不要です。
+この許可はゲーム本体や素材の配布には適用されません。
+
 個人でのプレイ、ローカルでの実行、原作へのリンクの共有は自由です。
 ゲームを改変し、GitHub のフォーク機能で作成したリポジトリに改変を
 掲載できます。改変版とフォークでは次の条件を守ってください。
@@ -25,6 +28,10 @@ https://mamesiva64.github.io/iron-dusk/
 利用規約、第三者のライセンスが認める権利を制限しません。
 Three.js（MIT）、効果音ラボ、YleArkisto の録音（CC BY 4.0）には
 それぞれの利用条件が適用されます。詳細は README をご覧ください。
+
+You may livestream gameplay and publish recorded gameplay videos, with or
+without commentary, without asking the original author for permission.
+This does not authorize distribution of the game itself or its assets.
 
 You may play the game for personal use, run it locally and share links to
 the original. You may modify the game and publish changes in a GitHub fork
