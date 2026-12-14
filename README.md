@@ -24,7 +24,8 @@ Development took many rounds of conversation with AI. Each browser playtest led 
 | タイトル画・ロゴ・テクスチャ · Title art, logo and textures | 画像生成スキル · Image generation skill |
 | 戦車・ヘリ・建物の3Dモデル · 3D models | JavaScriptでThree.jsの立体を組み合わせて生成 · Built in JavaScript from Three.js geometry |
 | 3D描画 · Rendering | Three.js r187 / WebGL 2 |
-| 窓の奥行き・反射・画面効果 · Window interiors, reflections and post-processing | GLSLシェーダー · GLSL shaders |
+| 窓の疑似室内表現 · Simulated interiors | **Interior Mapping**（視点に応じて窓越しに見える室内の奥行きをGLSLで再現） · A GLSL shader simulates depth inside rooms as the camera moves. |
+| ガラスの反射・画面効果 · Glass reflections and post-processing | GLSLシェーダー · GLSL shaders |
 | 効果音 · Sound effects | 効果音ラボ（Sound Effect Lab） / Freesound（YleArkisto） |
 | 公開 · Hosting | GitHub Pages |
 
