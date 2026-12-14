@@ -1,57 +1,28 @@
 IRON DUSK • 利用条件 / Terms of use
-© 2026 mamesiva64
-
+© 2026 @mamesiva64
 原作 / Original game
 https://mamesiva64.github.io/iron-dusk/
 
-ゲームプレイや実況のライブ配信と録画動画の投稿に、原作者の事前許可は不要です。
-この許可はゲーム本体や素材の配布には適用されません。
+個人でのプレイ、原作リンクの共有、プレイ動画の投稿・実況配信は自由です。
+手元での改変と GitHub 内でのフォークは可能です。改変時は原作者名と
+原作リンクをタイトルの利用条件と README に残し、改変版と明記してください。
 
-個人でのプレイ、ローカルでの実行、原作へのリンクの共有は自由です。
-ゲームを改変し、GitHub のフォーク機能で作成したリポジトリに改変を
-掲載できます。改変版とフォークでは次の条件を守ってください。
+原作者の事前の書面による許可なく、ゲーム本体・コード・画像等の素材を
+外部にコピー、転載、再配布、転用することを禁止します。改変版やフォークを
+含め、別サイトへの設置・埋め込み・公開（GitHub Pages を含む）も対象です。
 
-- タイトル画面から開ける利用条件と README に、原作者 @mamesiva64 の
-  表示と、上記の原作ページへのクリックできるリンクを残してください。
-- 本利用条件、著作権表示、第三者のライセンスとクレジットを保持し、
-  改変版は公式版と区別できるように変更した旨を明記してください。
+本条件は原作者が権利を持つ範囲に限り、法令、GitHub の規約、第三者の
+ライセンスで認められた権利を制限しません。第三者の素材は README を参照。
 
-次の利用には、原作者の事前の書面による許可が必要です。
+Personal play, sharing the original link, gameplay videos and livestreams
+are welcome. Local modifications and forks on GitHub are allowed. Mark
+modified versions as unofficial and keep the original author credit and
+game link in the title screen terms and README.
 
-- 原作や改変版を別のサイトで公開、設置、埋め込み、ミラー配信すること。
-  フォークからの GitHub Pages 公開も含みます。
-- 上記で認めた GitHub フォーク以外での再配布や転載。
-- イラスト、ロゴ、アイコン、テクスチャ、スクリーンショットなどの
-  画像素材をゲームから取り出して転載、加工、他作品に流用すること。
+Do not copy, republish, redistribute or reuse the game, code, artwork or
+other assets elsewhere without prior written permission from the author.
+This includes hosting or embedding the game, modifications or forks on
+other sites, including separate GitHub Pages sites.
 
-本条件は原作者が権利を持つ範囲に限り適用します。法令、GitHub の
-利用規約、第三者のライセンスが認める権利を制限しません。
-Three.js（MIT）、効果音ラボ、YleArkisto の録音（CC BY 4.0）には
-それぞれの利用条件が適用されます。詳細は README をご覧ください。
-
-You may livestream gameplay and publish recorded gameplay videos, with or
-without commentary, without asking the original author for permission.
-This does not authorize distribution of the game itself or its assets.
-
-You may play the game for personal use, run it locally and share links to
-the original. You may modify the game and publish changes in a GitHub fork
-of the original repository. For modifications and forks, you must
-
-- keep the credit to @mamesiva64 and a clickable link to the original game
-  at the URL above in both the terms accessible from the title screen and
-  the README, and
-- retain these terms, copyright notices, third-party licenses and credits,
-  and clearly identify modified versions as modified and unofficial.
-
-Prior written permission from the original author is required to
-
-- publish, host, embed or mirror the original or a modified version on
-  another site, including a GitHub Pages site built from a fork,
-- redistribute or republish it outside the permitted GitHub forks, or
-- extract visual assets such as illustrations, logos, icons, textures or
-  screenshots for republication, editing or use in other works.
-
-These terms apply only to rights held by the original author. They do not
-limit rights granted by applicable law, GitHub's Terms of Service or
-third-party licenses. Three.js (MIT), Sound Effect Lab and the YleArkisto
-recording (CC BY 4.0) remain subject to their own terms. See the README.
+These terms cover only the author's rights. Rights granted by law, GitHub's
+terms and third-party licenses remain unaffected. See README for credits.

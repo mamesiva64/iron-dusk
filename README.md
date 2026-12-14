@@ -43,9 +43,9 @@ The title and pause screens let you switch languages, choose graphics quality an
 
 ## 利用条件 · Terms of use
 
-プレイ動画の投稿・実況配信は事前許可不要です。改変とGitHub上のフォークは可能です。タイトルから開ける利用条件とREADMEに原作者名と[原作リンク](https://mamesiva64.github.io/iron-dusk/)を残し、改変版であることを明記してください。他サイトへの設置や画像の転用には事前の書面による許可が必要です。[利用条件の全文](LICENSE)
+プレイ動画の投稿・実況配信は自由です。ゲーム本体・コード・画像等の外部へのコピー、再配布、別サイトでの公開は改変版も含めて無断ではできません。[利用条件の全文](LICENSE)
 
-Gameplay videos and livestreams need no prior permission. Modifications and GitHub forks are allowed. Keep the author credit and [original game link](https://mamesiva64.github.io/iron-dusk/) in the title screen terms and README. Mark modified versions as unofficial. Hosting elsewhere or reusing artwork requires prior written permission. See the [full terms](LICENSE).
+Gameplay videos and livestreams are welcome. Copying the game, code or artwork elsewhere, redistributing it or hosting it on another site requires prior permission, including for modified versions. [Full terms](LICENSE)
 
 ## Credits
 
