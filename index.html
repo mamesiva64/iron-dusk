@@ -1,0 +1,134 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><link rel="icon" href="data:,"><title>IRON DUSK • 01</title>
+<!-- Copyright 2010-2026 Three.js Authors
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. -->
+<style>
+body{margin:0;overflow:hidden;background:#182227;color:#fff9e7;font: bold 14px monospace;user-select:none;cursor:crosshair}
+canvas{display:block}#ui{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 45%,#100e1366);text-shadow:0 2px 5px #191514}
+section{position:absolute;left:3%;top:5%;border-left:4px solid #ffc46c;padding:5px 17px;background:linear-gradient(90deg,#111b20bc,transparent)}
+b{letter-spacing:4px;font:900 italic 26px Arial;letter-spacing:4px}small{color:#ffd084;font-size:13px;letter-spacing:2px}
+#stats{top:auto;bottom:6%;width:240px;font-size:16px}#hp{height:7px;margin:9px 0;background:repeating-linear-gradient(90deg,#ffcb78 0 17px,transparent 17px 20px)}
+#map{position:absolute;right:3%;bottom:6%;width:min(18vw,170px)}
+#tip,#msg,#load{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#tip{bottom:4%;padding:10px 18px;background:#10191dba;border:1px solid #fff3;letter-spacing:1px}
+#msg{top:16%;font-size:20px}#load{top:56%;color:#fff2cd}
+#score{position:absolute;right:3%;top:5%;background:#121c22ba;padding:12px 18px;border-top:2px solid #ffc46c}
+#aim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px black)}
+#hit{position:absolute;inset:0;box-shadow:inset 0 0 100px #ff3000;opacity:0}
+</style><body><div id="ui" hidden><div id="phase" hidden><strong></strong><div></div></div><div id="audioState">M  音声 ON</div><div id="hit"></div><section><img id="brand" width="158" alt="IRON DUSK"><br><small>01 &nbsp; // &nbsp; <span data-ja="夕暮れの市街戦" data-en="URBAN DUSK">夕暮れの市街戦</span></small></section><div id="score"></div>
+<section id="stats"><span id="health"></span><div id="hp"></div><span id="speed"></span></section>
+<canvas id="map" width="320" height="320"></canvas>
+<svg id="aim" width="88" height="88" stroke="ivory" fill="none" stroke-width="2"><circle cx="44" cy="44" r="16" stroke-width="1"/><path d="M2 44h30m24 0h30M44 58v19M44 26V15"/><circle cx="44" cy="44" r="1.6" fill="white"/></svg><div id="load"></div><div id="msg"></div><div id="tip"><span data-ja="クリックで開始　｜　W S 前後進　 A D 旋回　 マウス 照準　 左クリック 発射　 Esc 休止" data-en="CLICK TO RESUME  /  W S Move  ·  A D Turn  ·  Mouse Aim  ·  Click Fire  ·  Esc Pause">クリックで開始　｜　W S 前後進　 A D 旋回　 マウス 照準　 左クリック 発射　 Esc 休止</span></div></div>
+<style>
+#splash,#result{position:fixed;inset:0;z-index:4;cursor:pointer;font-family:Arial,sans-serif}
+#splash{background:linear-gradient(90deg,#0809088c,transparent 72%),url('cover.webp') center center/cover}
+#splash main{position:absolute;left:6vw;top:44%;transform:translateY(-50%);width:45vw}
+#logo{width:100%;display:block;filter:drop-shadow(0 5px 10px #0008)}
+#launch{display:inline-block;background:#ffae50;color:#20150c;font-size:clamp(14px,1.18vw,21px);padding:15px 30px;margin:4vh 0 0 1vw;letter-spacing:2px;clip-path:polygon(0 0,100% 0,100% 80%,94% 100%,0 100%)}
+#splash footer{position:absolute;bottom:0;left:0;right:0;padding:7vh 5vw 3vh;background:linear-gradient(transparent,#070a0be8);font-size:clamp(11px,1.04vw,18px);line-height:2.2}
+#splash aside{font:11px Arial;color:#ccc}
+#result{text-align:center;padding-top:28vh;background:linear-gradient(#0a08084a,#100b0bc9);animation:fade .7s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#result h1{font:900 8vw/1 Arial;letter-spacing:.04em;margin:2vh auto;color:#f6ebd8}
+#report{margin:4vh auto;font-size:18px}
+#audioState{position:absolute;right:3%;top:13%;font-size:12px}
+</style>
+<div id="splash"><main><small>　<span data-ja="無限ウェーブ　 /　 市街戦" data-en="ENDLESS WAVES　 /　 URBAN COMBAT">無限ウェーブ　 /　 市街戦</span></small><img id="logo" src="logo.webp" alt="IRON DUSK"><div id="meter"><div id="bar"></div></div><div id="launch">読み込み中 …</div></main>
+<footer><span data-ja="W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止" data-en="W S  Move　　 A D  Turn　　 Mouse  Aim　　 Click  Fire　　 M  Mute　　 Esc  Pause">W S　前後進　　 A D　旋回　　 マウス　照準　　 左クリック　発射　　 M　消音　　 Esc　休止</span>
+<aside>Sound Effect Lab　 /　 TANKS ON TERRAIN, TRACKS CREAKING　© YleArkisto · Freesound #386661 · CC BY 4.0 · loop & speed edits</aside></footer></div>
+<div id="result" hidden><small><span data-ja="車体大破　 /　 MISSION FAILED" data-en="VEHICLE LOST　 /　 MISSION FAILED">車体大破　 /　 MISSION FAILED</span></small><h1>GAME OVER</h1><div id="report"></div><small><span data-ja="クリック または R でタイトルへ" data-en="CLICK OR PRESS R TO RETURN">クリック または R でタイトルへ</span></small></div>
+<!-- https://soundeffect-lab.info/ • https://freesound.org/people/YleArkisto/sounds/386661/ • https://creativecommons.org/licenses/by/4.0/ -->
+
+<style>
+[hidden]{display:none!important}
+#meter{height:4px;background:#ffffff38;width:98%;margin:1rem 1% 0}
+#bar{height:100%;background:#ffad4b;transition:width .16s}
+#gear,#settings{color:#fff5df;background:#121618ed;border:1px solid #ffffff50;z-index:10;cursor:auto}
+#gear{position:fixed;top:4%;right:2%;cursor:pointer;width:46px;height:46px;font:30px Arial;border-radius:50%}
+#gear:hover{color:#ffbe65;border-color:#ffbe65}
+#score{right:calc(3% + 52px)}
+#settings{width:min(380px,78vw);padding:26px 32px;border-top:3px solid #f3ab56;box-shadow:0 15px 70px #0009}
+#settings::backdrop{background:#0808089e}
+#settings h2{margin:0 0 24px;letter-spacing:3px}
+#settings select,#close{display:block;width:100%;font:inherit;padding:11px;margin:7px 0 18px;background:#252b2e;color:ivory;border:1px solid #ffffff38;cursor:pointer}
+#settings p{color:#c6cacf;font:14px/1.6 Arial,sans-serif}
+#close{background:#ffb050;color:#191817;margin-bottom:0}
+#phase{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);text-align:center;width:100%;padding:1.6vh 0;background:linear-gradient(90deg,transparent,#100e0ab8,transparent);text-shadow:0 2px 14px #120903;animation:fade .3s}
+#phase strong{font:900 italic clamp(34px,5vw,86px)/1.15 Arial,sans-serif;letter-spacing:.08em}
+#phase div{color:#ffc47e;letter-spacing:.2em;margin-top:8px;font-size:clamp(13px,1.3vw,21px)}
+#phase:not([hidden])~#aim,#phase:not([hidden])~#load{visibility:hidden}
+</style>
+<button id="gear" type="button">⚙</button>
+<dialog id="settings"><h2 data-ja="設定" data-en="SETTINGS"></h2>
+<label><span data-ja="言語" data-en="Language"></span><select id="lang"><option value="ja">日本語</option><option value="en">English</option></select></label>
+<label><span data-ja="画質" data-en="Graphics"></span><select id="quality"><option value="low" data-ja="軽量" data-en="Low"></option><option value="standard" data-ja="標準" data-en="Standard"></option><option value="ultra" data-ja="シネマティック（高負荷）" data-en="Cinematic (GPU intensive)"></option></select></label>
+<p data-ja="シネマティックではブルーム、周辺減光、フィルム粒子、色調補正、接触陰影を追加します。プレイ中は Esc で設定を開けます。" data-en="Cinematic adds bloom, vignette, film grain, color grading and contact shadows. Pause with Esc to access settings."></p>
+<button id="close" data-ja="閉じる" data-en="CLOSE"></button></dialog>
+<script type="module">const el=id=>document.getElementById(id)
+function pref(key,fallback){
+ try{return localStorage.getItem('iron.'+key)||fallback}catch{return fallback}
+}
+let language=pref('lang',navigator.language.toLowerCase().startsWith('ja')?'ja':'en')
+const tr=(ja,en)=>language==='ja'?ja:en
+window.tr=tr
+let loaded=0,ready=false
+function labels(){
+ document.documentElement.lang=language
+ for(const item of document.querySelectorAll('[data-en]'))item.textContent=tr(item.dataset.ja,item.dataset.en)
+ el('gear').title=tr('設定','Settings')
+ el('gear').setAttribute('aria-label',el('gear').title)
+ progress(loaded)
+}
+function progress(n){
+ loaded=n
+ el('bar').style.width=n+'%'
+ el('launch').textContent=ready?tr('クリックで開始　 ↗','START GAME　 ↗'):tr(n<95?'読み込み中 ':'準備中 ',n<95?'LOADING ':'PREPARING ')+n+'%'
+}
+el('lang').value=language
+el('quality').value=pref('quality','standard')
+el('gear').onclick=()=>{el('settings').showModal()}
+el('close').onclick=()=>el('settings').close()
+for(const key of ['quality','lang'])el(key).onchange=()=>{
+ try{localStorage.setItem('iron.'+key,el(key).value)}catch{}
+ language=el('lang').value;labels();window.refreshGame?.()
+}
+labels()
+window.markReady=()=>{ready=true;progress(100);el('meter').hidden=true}
+const manifest=[["core", 1474799, "text/javascript"], ["three", 658900, "text/javascript"], ["atlas", 537538, "image/webp"], ["dusk", 148098, "image/webp"], ["walls", 442800, "image/webp"], ["smoke", 788860, "image/webp"], ["road", 535864, "image/webp"], ["soot", 451848, "image/webp"], ["finishes", 657352, "image/webp"], ["gear", 384018, "image/webp"], ["big-explosion1", 254536, "audio/mpeg"], ["big-explosion2", 122752, "audio/mpeg"], ["bomb1", 82128, "audio/mpeg"], ["bomb3", 114560, "audio/mpeg"], ["bomb4", 97920, "audio/mpeg"], ["cannon2", 67081, "audio/mpeg"], ["machine-hit1", 26496, "audio/mpeg"], ["missile1", 82128, "audio/mpeg"], ["rotor", 638848, "audio/mpeg"], ["tracks", 2288976, "audio/mpeg"]]
+const assets=window.assets={}
+const decoder=new TextDecoder()
+async function boot(){
+ const total=manifest.reduce((a,item)=>a+item[1],0)
+ let data
+ if(window.embedded){
+  data=Uint8Array.from(atob(window.embedded),ch=>ch.charCodeAt(0));window.embedded=null
+ }else{
+  const res=await fetch('bundle.bin?v=96c0911e9a6d')
+  if(!res.ok)throw Error(res.status)
+  const reader=res.body.getReader()
+  data=new Uint8Array(total)
+  let n=0
+  for(;;){
+   const {done,value}=await reader.read()
+   if(done)break
+   data.set(value,n);n+=value.length;progress(Math.floor(94*n/total))
+  }
+  if(n!==total)throw Error('Incomplete data')
+ }
+ progress(95)
+ let start=0
+ for(const [key,len,type] of manifest){
+  let bytes=data.subarray(start,start+len);start+=len
+  if(key==='three')bytes=decoder.decode(bytes).replaceAll('./three.core.js',assets.core)
+  if(type==='audio/mpeg')assets[key]=bytes.slice().buffer
+  else assets[key]=URL.createObjectURL(new Blob([bytes],{type}))
+ }
+ await import('./game.js?v=96c0911e9a6d')
+}
+boot().catch(e=>{
+ console.error(e)
+ el('launch').textContent=tr('読み込み失敗　再試行','LOAD FAILED · RETRY')
+ el('launch').onclick=()=>location.reload()
+})
+</script>
